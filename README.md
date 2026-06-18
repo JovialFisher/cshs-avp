@@ -1,42 +1,28 @@
-# CSHS AVP Site
+<p align="center">
+  <img src="https://yt3.googleusercontent.com/9TMPoVjQU5pW-MLWZIMIT-WHWOegK0topy_szeBFWqeixeBeQJSFewUUtn30Y7zGcl2jfljI=w1060-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj" alt="CSHS AVP Banner" width="100%">
+</p>
 
-College Station High School Audio Video Production site built with Vite and React.
+*What's Audio/Video Production all about?*
 
-## Setup
+Lights, camera, action! Audio/Video Production focuses on the world of media, television, and video production. Students will produce an entire series of news casts featuring videos, TV anchors, and news stories. Students have access to professional video equipment, digital editing software, and special effects programs which are the tools to bring your ideas to life. Are you a director or a reporter? From film festivals to video competitions, discover your hidden talents.
 
-1. Install dependencies:
+This is an unofficial repository for College Station High School's Audio/Video Production course website. The site can be accessed through the **Deployments** page of this repository.
 
-```bash
-npm install
-```
+Watch videos from the CSHS AVP YouTube channel in a streaming-style experience, complete with video thumbnails, titles, view counts, and automatic updates whenever new content is published.
 
-2. Create a local `.env` file from `.env.example` and add your YouTube API key:
+### Follow CSHS AVP
 
-```bash
-VITE_YOUTUBE_API_KEY=your_key_here
-VITE_YOUTUBE_CHANNEL_ID=UC9pfHZog-NiELpBPsYiYX5g
-```
-
-3. Start the app:
-
-```bash
-npm run dev
-```
-
-## Build
-
-```bash
-npm run build
-```
-
-## Deploy
-
-- Vercel: add `VITE_YOUTUBE_API_KEY` and `VITE_YOUTUBE_CHANNEL_ID` in the project environment settings, then deploy the Vite app normally.
-- GitHub Pages: build from the repo with the same env values available at build time. The app is configured with a relative Vite base so it works from a Pages subpath.
-- Do not commit `.env`. Keep secrets local or in your deploy platform settings.
-
-## Project Layout
-
-- `src/main.jsx` - app UI and routing
-- `src/styles.css` - site styles
-- `src/lib/youtube.js` - YouTube API loading helpers
+<p>
+  <a href="https://www.youtube.com/cshsavp">
+    <img src="https://cdn.simpleicons.org/youtube/white" width="18">
+  </a>&nbsp;&nbsp;
+  <a href="https://www.instagram.com/cshsavp/">
+    <img src="https://cdn.simpleicons.org/instagram/white" width="18">
+  </a>&nbsp;&nbsp;
+  <a href="https://www.facebook.com/cshsavp/">
+    <img src="https://cdn.simpleicons.org/facebook/white" width="18">
+  </a>&nbsp;&nbsp;
+  <a href="https://x.com/cshsavp">
+    <img src="https://cdn.simpleicons.org/x/white" width="18">
+  </a>
+</p>
