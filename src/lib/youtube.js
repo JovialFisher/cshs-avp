@@ -45,6 +45,35 @@ async function fetchJson(url) {
   return response.json();
 }
 
+const CACHE_KEY = 'cshsavp:channel-cache:v1';
+
+export function readCachedChannelVideos() {
+  try {
+    const raw = window.localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.videos)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function cacheChannelVideos(data) {
+  try {
+    window.localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({
+        savedAt: Date.now(),
+        channel: data.channel,
+        videos: data.videos.map(({ description, ...rest }) => rest)
+      })
+    );
+  } catch {
+    /* storage full or unavailable — cache is best-effort */
+  }
+}
+
 export async function loadChannelVideos() {
   const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY;
   const channelId = import.meta.env.VITE_YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
@@ -57,6 +86,15 @@ export async function loadChannelVideos() {
         'Add VITE_YOUTUBE_API_KEY to your environment to load live channel videos.'
     };
   }
+
+  let cached = null;
+  try {
+    cached = readCachedChannelVideos();
+  } catch {
+    cached = null;
+  }
+
+  try {
 
   const channelUrl = `${API_BASE}/channels?part=snippet,contentDetails,statistics&id=${encodeURIComponent(
     channelId
@@ -124,7 +162,7 @@ export async function loadChannelVideos() {
     }
   }
 
-  return {
+  const result = {
     channel: {
       title: channel.snippet?.title || 'CSHS Audio Video Production',
       description: channel.snippet?.description || 'Student media from College Station High School.',
@@ -135,4 +173,17 @@ export async function loadChannelVideos() {
     videos,
     error: ''
   };
+
+  cacheChannelVideos(result);
+  return result;
+  } catch (error) {
+    if (cached && cached.videos.length) {
+      return {
+        channel: cached.channel,
+        videos: cached.videos,
+        error: error.message || 'Showing saved videos.'
+      };
+    }
+    throw error;
+  }
 }
