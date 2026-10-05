@@ -66,7 +66,7 @@ function cacheChannelVideos(data) {
       JSON.stringify({
         savedAt: Date.now(),
         channel: data.channel,
-        videos: data.videos.map(({ description, ...rest }) => rest)
+        videos: data.videos
       })
     );
   } catch {

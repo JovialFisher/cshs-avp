@@ -5,6 +5,7 @@ import { loadChannelVideos, readCachedChannelVideos } from './lib/youtube.js';
 import './styles.css';
 
 const CACHE_TTL = 30 * 60 * 1000;
+const BROWSE_PAGE_SIZE = 24;
 
 const SORT_OPTIONS = [
   { id: 'newest', label: 'Newest' },
@@ -12,6 +13,74 @@ const SORT_OPTIONS = [
   { id: 'popular', label: 'Most Viewed' },
   { id: 'least', label: 'Least Viewed' }
 ];
+
+const SORTERS = {
+  newest: (a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0),
+  oldest: (a, b) => new Date(a.publishedAt || 0) - new Date(b.publishedAt || 0),
+  popular: (a, b) => (b.viewCount || 0) - (a.viewCount || 0),
+  least: (a, b) => (a.viewCount || 0) - (b.viewCount || 0)
+};
+
+function sortVideos(list, sortId) {
+  return list.slice().sort(SORTERS[sortId] || SORTERS.newest);
+}
+
+function filterByYear(list, year) {
+  if (year === 'all') return list;
+  return list.filter((video) => new Date(video.publishedAt || Date.now()).getFullYear() === Number(year));
+}
+
+function parseHash() {
+  const raw = window.location.hash.replace(/^#/, '');
+  const [path, queryString] = raw.split('?');
+  const params = new URLSearchParams(queryString || '');
+  return {
+    view: path === 'browse' ? 'browse' : 'home',
+    query: params.get('q') || ''
+  };
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10.5 4a6.5 6.5 0 1 0 4.01 11.63l4.43 4.44 1.06-1.06-4.44-4.43A6.5 6.5 0 0 0 10.5 4Zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" />
+    </svg>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10 18h4a1 1 0 0 0 0-2h-4a1 1 0 0 0 0 2ZM7 13h10a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2ZM4 8h16a1 1 0 0 0 0-2H4a1 1 0 0 0 0 2Z" />
+    </svg>
+  );
+}
+
+function ClearIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6 6.4 5Z" />
+    </svg>
+  );
+}
+
+function PlayBadge() {
+  return (
+    <span className="play-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+    </span>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 15.5 6.5 10l1.2-1.2 4.3 4.3 4.3-4.3 1.2 1.2-5.5 5.5Z" />
+    </svg>
+  );
+}
 
 function YouTubeIcon() {
   return (
@@ -45,29 +114,6 @@ function XIcon() {
   );
 }
 
-function VideoCard({ video, index, className = 'video-card' }) {
-  return (
-    <a
-      className={`${className} reveal`}
-      href={`https://www.youtube.com/watch?v=${video.id}`}
-      target="_blank"
-      rel="noreferrer"
-      style={{ animationDelay: `${index * 90}ms` }}
-      key={video.id}
-      aria-label={video.title}
-    >
-      <div className="thumb-wrap">
-        <img src={video.thumbnail} alt={video.title} loading="lazy" decoding="async" />
-        <div className="badge-duration">{formatDuration(video.duration)}</div>
-        <div className="video-overlay">
-          <h4>{video.title}</h4>
-          <p>{video.views} views</p>
-        </div>
-      </div>
-    </a>
-  );
-}
-
 function formatPublished(value) {
   if (!value) return 'Recently';
   return new Intl.DateTimeFormat('en-US', {
@@ -89,6 +135,31 @@ function formatDuration(iso) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function VideoCard({ video, index }) {
+  return (
+    <a
+      className="video-card reveal"
+      href={`https://www.youtube.com/watch?v=${video.id}`}
+      target="_blank"
+      rel="noreferrer"
+      style={{ animationDelay: `${index * 90}ms` }}
+      aria-label={video.title}
+    >
+      <div className="thumb-wrap">
+        <img src={video.thumbnail} alt="" loading="lazy" decoding="async" />
+        <PlayBadge />
+        <div className="badge-duration">{formatDuration(video.duration)}</div>
+      </div>
+      <div className="video-body">
+        <h4>{video.title}</h4>
+        <p className="video-meta-line">
+          {video.views} views · {formatPublished(video.publishedAt)}
+        </p>
+      </div>
+    </a>
+  );
+}
+
 function App() {
   const [state, setState] = useState(() => {
     const cached = readCachedChannelVideos();
@@ -99,14 +170,21 @@ function App() {
       videos: cached?.videos || []
     };
   });
-  const [view, setView] = useState(() => (window.location.hash === '#browse' ? 'browse' : 'home'));
+  const [view, setView] = useState(() => parseHash().view);
+  const [browseQuery, setBrowseQuery] = useState(() => parseHash().query);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchSort, setSearchSort] = useState('newest');
+  const [searchYear, setSearchYear] = useState('all');
+  const [searchFiltersOpen, setSearchFiltersOpen] = useState(false);
   const [browseSort, setBrowseSort] = useState('newest');
   const [browseYear, setBrowseYear] = useState('all');
-  const [searchFiltersOpen, setSearchFiltersOpen] = useState(false);
   const [yearMenuOpen, setYearMenuOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(BROWSE_PAGE_SIZE);
 
   const lenisRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const searchListRef = useRef(null);
+  const yearMenuRef = useRef(null);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -177,7 +255,9 @@ function App() {
 
   useEffect(() => {
     const syncView = () => {
-      setView(window.location.hash === '#browse' ? 'browse' : 'home');
+      const parsed = parseHash();
+      setView(parsed.view);
+      setBrowseQuery(parsed.query);
       scrollTop();
     };
     window.addEventListener('hashchange', syncView);
@@ -194,37 +274,7 @@ function App() {
   );
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-
-  const applyFilters = (list) => {
-    const sorters = {
-      newest: (a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0),
-      oldest: (a, b) => new Date(a.publishedAt || 0) - new Date(b.publishedAt || 0),
-      popular: (a, b) => (b.viewCount || 0) - (a.viewCount || 0),
-      least: (a, b) => (a.viewCount || 0) - (b.viewCount || 0)
-    };
-
-    const filtered =
-      browseYear === 'all'
-        ? list
-        : list.filter(
-            (video) => new Date(video.publishedAt || Date.now()).getFullYear() === Number(browseYear)
-          );
-
-    return filtered.slice().sort(sorters[browseSort] || sorters.newest);
-  };
-
-  const searchMatches = useMemo(
-    () =>
-      normalizedQuery
-        ? videosWithMeta.filter((video) => video.searchableText.includes(normalizedQuery))
-        : [],
-    [normalizedQuery, videosWithMeta]
-  );
-
-  const searchResults = useMemo(
-    () => applyFilters(searchMatches).slice(0, 6),
-    [searchMatches, browseSort, browseYear]
-  );
+  const normalizedBrowseQuery = browseQuery.trim().toLowerCase();
 
   const browseYearOptions = useMemo(() => {
     const years = new Set();
@@ -237,17 +287,49 @@ function App() {
     return Array.from(years).sort((a, b) => b - a);
   }, [videosWithMeta]);
 
-  const browseVideos = useMemo(() => applyFilters(videosWithMeta), [videosWithMeta, browseSort, browseYear]);
+  const searchMatches = useMemo(
+    () =>
+      normalizedQuery
+        ? videosWithMeta.filter((video) => video.searchableText.includes(normalizedQuery))
+        : [],
+    [normalizedQuery, videosWithMeta]
+  );
+
+  const searchResults = useMemo(
+    () => sortVideos(filterByYear(searchMatches, searchYear), searchSort).slice(0, 6),
+    [searchMatches, searchSort, searchYear]
+  );
+
+  const browseVideos = useMemo(() => {
+    const matched = normalizedBrowseQuery
+      ? videosWithMeta.filter((video) => video.searchableText.includes(normalizedBrowseQuery))
+      : videosWithMeta;
+    return sortVideos(filterByYear(matched, browseYear), browseSort);
+  }, [videosWithMeta, normalizedBrowseQuery, browseYear, browseSort]);
+
+  useEffect(() => {
+    setVisibleCount(BROWSE_PAGE_SIZE);
+  }, [browseSort, browseYear, browseQuery]);
 
   const homeVideos = state.videos.slice(0, 12);
   const featured = state.videos[0];
   const channel = state.channel;
-  const hasFilters = browseSort !== 'newest' || browseYear !== 'all';
+  const hasSearchFilters = searchSort !== 'newest' || searchYear !== 'all';
+  const hasBrowseFilters = browseSort !== 'newest' || browseYear !== 'all';
   const isSearching = Boolean(normalizedQuery);
+  const visibleBrowseVideos = browseVideos.slice(0, visibleCount);
 
   useEffect(() => {
     document.body.classList.toggle('search-mode', isSearching);
     return () => document.body.classList.remove('search-mode');
+  }, [isSearching]);
+
+  // The filters button only exists while searching; close its popover when the
+  // search is cleared so it can't linger without a trigger.
+  useEffect(() => {
+    if (!isSearching) {
+      setSearchFiltersOpen(false);
+    }
   }, [isSearching]);
 
   useEffect(() => {
@@ -290,9 +372,13 @@ function App() {
     };
   }, [yearMenuOpen]);
 
-  const goBrowse = () => {
-    if (window.location.hash !== '#browse') {
-      window.location.hash = '#browse';
+  const goBrowse = (query) => {
+    const nextQuery = typeof query === 'string' ? query : '';
+    const target = nextQuery ? `#browse?q=${encodeURIComponent(nextQuery)}` : '#browse';
+    if (window.location.hash !== target) {
+      window.location.hash = target;
+    } else {
+      setBrowseQuery(nextQuery);
     }
     scrollTop();
   };
@@ -305,9 +391,59 @@ function App() {
     scrollTop();
   };
 
-  const clearFilters = () => {
+  const clearSearchFilters = () => {
+    setSearchSort('newest');
+    setSearchYear('all');
+  };
+
+  const clearBrowseFilters = () => {
     setBrowseSort('newest');
     setBrowseYear('all');
+  };
+
+  const focusSearchResult = (direction) => {
+    const links = Array.from(searchListRef.current?.querySelectorAll('a') || []);
+    if (links.length === 0) return false;
+    const currentIndex = links.indexOf(document.activeElement);
+    if (currentIndex === -1) {
+      links[0].focus();
+    } else {
+      const nextIndex = Math.min(Math.max(currentIndex + direction, 0), links.length - 1);
+      links[nextIndex].focus();
+    }
+    return true;
+  };
+
+  const onSearchInputKeyDown = (event) => {
+    if (event.key === 'ArrowDown' && focusSearchResult(1)) {
+      event.preventDefault();
+    }
+  };
+
+  const onSearchResultKeyDown = (event) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusSearchResult(1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!focusSearchResult(-1)) {
+        searchInputRef.current?.focus();
+      }
+    }
+  };
+
+  const onYearMenuKeyDown = (event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const options = Array.from(yearMenuRef.current?.querySelectorAll('button') || []);
+    if (options.length === 0) return;
+    event.preventDefault();
+    const currentIndex = options.indexOf(document.activeElement);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex =
+      currentIndex === -1
+        ? 0
+        : Math.min(Math.max(currentIndex + step, 0), options.length - 1);
+    options[nextIndex].focus();
   };
 
   return (
@@ -322,41 +458,41 @@ function App() {
         </button>
 
         <div className={`search-area ${isSearching ? 'search-focused' : ''}`}>
-          <div className="search-row">
+          <div className={`search-row ${isSearching ? 'searching' : ''}`}>
             <label className="search-shell" htmlFor="site-search">
               <span className="search-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M10.5 4a6.5 6.5 0 1 0 4.01 11.63l4.43 4.44 1.06-1.06-4.44-4.43A6.5 6.5 0 0 0 10.5 4Zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" />
-                </svg>
+                <SearchIcon />
               </span>
               <input
                 id="site-search"
+                ref={searchInputRef}
                 className="search-input"
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
+                onKeyDown={onSearchInputKeyDown}
                 placeholder="Search videos, stories, and highlights"
                 aria-label="Search videos"
                 autoComplete="off"
               />
               {searchQuery ? (
                 <button className="search-clear" type="button" onClick={() => setSearchQuery('')} aria-label="Clear search">
-                  Clear
+                  <ClearIcon />
                 </button>
               ) : null}
             </label>
 
             <button
-              className={`search-filter-btn ${hasFilters ? 'active' : ''} ${searchFiltersOpen ? 'open' : ''}`}
+              className={`search-filter-btn ${hasSearchFilters ? 'active' : ''} ${searchFiltersOpen ? 'open' : ''}`}
               type="button"
               onClick={() => setSearchFiltersOpen((open) => !open)}
               aria-label="Filter search results"
               aria-expanded={searchFiltersOpen}
+              aria-hidden={!isSearching}
+              tabIndex={isSearching ? 0 : -1}
               title="Filter results"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M10 18h4a1 1 0 0 0 0-2h-4a1 1 0 0 0 0 2ZM7 13h10a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2ZM4 8h16a1 1 0 0 0 0-2H4a1 1 0 0 0 0 2Z" />
-              </svg>
+              <FilterIcon />
             </button>
 
             {searchFiltersOpen ? (
@@ -367,8 +503,8 @@ function App() {
                     <button
                       key={option.id}
                       type="button"
-                      className={`filter-chip ${browseSort === option.id ? 'active' : ''}`}
-                      onClick={() => setBrowseSort(option.id)}
+                      className={`filter-chip ${searchSort === option.id ? 'active' : ''}`}
+                      onClick={() => setSearchSort(option.id)}
                     >
                       {option.label}
                     </button>
@@ -378,8 +514,8 @@ function App() {
                 <div className="search-filter-options">
                   <button
                     type="button"
-                    className={`filter-chip ${browseYear === 'all' ? 'active' : ''}`}
-                    onClick={() => setBrowseYear('all')}
+                    className={`filter-chip ${searchYear === 'all' ? 'active' : ''}`}
+                    onClick={() => setSearchYear('all')}
                   >
                     All years
                   </button>
@@ -387,15 +523,15 @@ function App() {
                     <button
                       key={year}
                       type="button"
-                      className={`filter-chip ${browseYear === String(year) ? 'active' : ''}`}
-                      onClick={() => setBrowseYear(String(year))}
+                      className={`filter-chip ${searchYear === String(year) ? 'active' : ''}`}
+                      onClick={() => setSearchYear(String(year))}
                     >
                       {year}
                     </button>
                   ))}
                 </div>
-                {hasFilters ? (
-                  <button className="nav-chip search-filters-clear" type="button" onClick={clearFilters}>
+                {hasSearchFilters ? (
+                  <button className="nav-chip search-filters-clear" type="button" onClick={clearSearchFilters}>
                     Reset filters
                   </button>
                 ) : null}
@@ -404,7 +540,7 @@ function App() {
           </div>
 
           {normalizedQuery ? (
-            <div className="search-dropdown" role="listbox" aria-label="Search results">
+            <div className="search-dropdown" ref={searchListRef} role="group" aria-label="Search results">
               {searchResults.length > 0 ? (
                 searchResults.map((video) => (
                   <a
@@ -413,6 +549,7 @@ function App() {
                     href={`https://www.youtube.com/watch?v=${video.id}`}
                     target="_blank"
                     rel="noreferrer"
+                    onKeyDown={onSearchResultKeyDown}
                   >
                     <img src={video.thumbnail} alt="" aria-hidden="true" loading="lazy" decoding="async" />
                     <div>
@@ -427,7 +564,7 @@ function App() {
                 <p className="search-empty">No results found for "{searchQuery}".</p>
               )}
               {searchMatches.length > searchResults.length ? (
-                <button className="search-more" type="button" onClick={() => goBrowse()}>
+                <button className="search-more" type="button" onClick={() => goBrowse(searchQuery.trim())}>
                   View all {searchMatches.length} results in Browse
                 </button>
               ) : null}
@@ -439,7 +576,7 @@ function App() {
           <button className={`nav-chip ${view === 'home' ? 'active' : ''}`} type="button" onClick={goHome}>
             Home
           </button>
-          <button className={`nav-chip ${view === 'browse' ? 'active' : ''}`} type="button" onClick={goBrowse}>
+          <button className={`nav-chip ${view === 'browse' ? 'active' : ''}`} type="button" onClick={() => goBrowse()}>
             Browse
           </button>
         </nav>
@@ -464,13 +601,14 @@ function App() {
                   <h2>{featured.title}</h2>
                   <div className="hero-banner-meta">
                     <span>{featured.views} views</span>
+                    <span>{formatPublished(featured.publishedAt)}</span>
                     <span>{channel?.title || 'CSHS AVP'}</span>
                   </div>
                   <div className="hero-actions">
                     <a className="primary-btn" href={`https://www.youtube.com/watch?v=${featured.id}`} target="_blank" rel="noreferrer">
                       Watch
                     </a>
-                    <button className="secondary-btn" type="button" onClick={goBrowse}>
+                    <button className="secondary-btn" type="button" onClick={() => goBrowse()}>
                       Browse all videos
                     </button>
                   </div>
@@ -509,7 +647,7 @@ function App() {
               <p className="home-strip-text">Lights, camera, action! Audio/Video Production focuses on the world of media, television, and video production. Students will produce an entire series of news casts featuring videos, TV anchors, and news stories. Students have access to professional video equipment, digital editing software, and special effects programs which are the tools to bring your ideas to life. Are you a director or a reporter? From film festivals to video competitions, discover your hidden talents.</p>
             </div>
             <div className="home-strip-actions">
-              <button className="primary-btn" type="button" onClick={goBrowse}>
+              <button className="primary-btn" type="button" onClick={() => goBrowse()}>
                 Browse all videos
               </button>
               <a className="nav-chip home-strip-youtube" href="https://www.youtube.com/cshsavp" target="_blank" rel="noreferrer">
@@ -523,12 +661,25 @@ function App() {
           <div className="section-heading reveal">
             <div>
               <p className="section-label">Browse all videos</p>
-              <h3>All Videos</h3>
+              <h3>{browseQuery ? `Results for “${browseQuery}”` : 'All Videos'}</h3>
               <p className="browse-summary">
-                Sort the archive, filter by year, and dive into the full broadcast library.
+                Showing {visibleBrowseVideos.length} of {browseVideos.length} video
+                {browseVideos.length === 1 ? '' : 's'} · Sort the archive, filter by year, and dive into the full
+                broadcast library.
               </p>
             </div>
           </div>
+
+          {browseQuery ? (
+            <div className="browse-search-term reveal">
+              <span>
+                Searching for <strong>{browseQuery}</strong>
+              </span>
+              <button className="nav-chip" type="button" onClick={() => goBrowse('')}>
+                Clear search
+              </button>
+            </div>
+          ) : null}
 
           <div className="browse-toolbar reveal">
             <div className="filter-group sort-group" role="group" aria-label="Video sort options">
@@ -554,12 +705,10 @@ function App() {
                   aria-expanded={yearMenuOpen}
                 >
                   {browseYear === 'all' ? 'All years' : browseYear}
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M12 15.5 6.5 10l1.2-1.2 4.3 4.3 4.3-4.3 1.2 1.2-5.5 5.5Z" />
-                  </svg>
+                  <ChevronDownIcon />
                 </button>
                 {yearMenuOpen ? (
-                  <div className="year-menu" role="listbox" aria-label="Filter by year">
+                  <div className="year-menu" ref={yearMenuRef} role="listbox" aria-label="Filter by year" onKeyDown={onYearMenuKeyDown}>
                     <button
                       type="button"
                       role="option"
@@ -592,64 +741,52 @@ function App() {
               </div>
             </div>
 
-            {hasFilters ? (
-              <button className="nav-chip browse-clear" type="button" onClick={clearFilters}>
+            {hasBrowseFilters ? (
+              <button className="nav-chip browse-clear" type="button" onClick={clearBrowseFilters}>
                 Reset filters
               </button>
             ) : null}
           </div>
 
-          {featured && (
-            <a
-              className="browse-featured reveal"
-              href={`https://www.youtube.com/watch?v=${featured.id}`}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`Watch ${featured.title}`}
-            >
-              <div className="browse-featured-thumb">
-                <img src={featured.thumbnail} alt={featured.title} decoding="async" />
-                <div className="badge-duration">{formatDuration(featured.duration)}</div>
-              </div>
-              <div className="browse-featured-copy">
-                <p className="section-label">Featured broadcast</p>
-                <h3>{featured.title}</h3>
-                <p className="browse-featured-meta">
-                  {featured.views} views · {formatPublished(featured.publishedAt)}
-                </p>
-              </div>
-            </a>
-          )}
-
           <div className="browse-grid">
-            {browseVideos.length > 0 ? (
-              browseVideos.map((video, index) => (
+            {visibleBrowseVideos.length > 0 ? (
+              visibleBrowseVideos.map((video, index) => (
                 <a
                   className="browse-card reveal"
                   href={`https://www.youtube.com/watch?v=${video.id}`}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ animationDelay: `${index * 30}ms` }}
+                  style={{ animationDelay: `${(index % BROWSE_PAGE_SIZE) * 30}ms` }}
                   key={video.id}
                   aria-label={video.title}
                 >
                   <div className="browse-thumb">
-                    <img src={video.thumbnail} alt={video.title} loading="lazy" decoding="async" />
+                    <img src={video.thumbnail} alt="" loading="lazy" decoding="async" />
+                    <PlayBadge />
                     <div className="badge-duration">{formatDuration(video.duration)}</div>
-                    <div className="browse-overlay">
-                      <h4>{video.title}</h4>
-                      <p>
-                        {video.views} views · {formatPublished(video.publishedAt)}
-                      </p>
-                    </div>
+                  </div>
+                  <div className="browse-body">
+                    <h4>{video.title}</h4>
+                    <p>
+                      {video.views} views · {formatPublished(video.publishedAt)}
+                    </p>
                   </div>
                 </a>
-              ))              ) : (
-                <div className="empty-state reveal">
-                  <p>No videos match these filters.</p>
-                </div>
-              )}
+              ))
+            ) : (
+              <div className="empty-state reveal">
+                <p>No videos match these filters.</p>
+              </div>
+            )}
           </div>
+
+          {visibleCount < browseVideos.length ? (
+            <div className="browse-more-wrap">
+              <button className="primary-btn browse-more" type="button" onClick={() => setVisibleCount((count) => count + BROWSE_PAGE_SIZE)}>
+                Load {Math.min(BROWSE_PAGE_SIZE, browseVideos.length - visibleCount)} more
+              </button>
+            </div>
+          ) : null}
         </section>
       )}
 
@@ -666,6 +803,17 @@ function App() {
             <p className="footer-copy">College Station High School Audio Video Production</p>
           </div>
         </div>
+        <nav className="footer-nav" aria-label="Footer">
+          <button className="nav-chip" type="button" onClick={goHome}>
+            Home
+          </button>
+          <button className="nav-chip" type="button" onClick={() => goBrowse()}>
+            Browse
+          </button>
+          <button className="nav-chip" type="button" onClick={scrollTop}>
+            Back to top
+          </button>
+        </nav>
         <div className="social-links">
           <a className="social-link" href="https://www.youtube.com/channel/UC9pfHZog-NiELpBPsYiYX5g" target="_blank" rel="noreferrer" aria-label="Open CSHS AVP on YouTube">
             <YouTubeIcon />
