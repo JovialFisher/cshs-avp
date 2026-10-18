@@ -7,6 +7,10 @@ import './styles.css';
 const CACHE_TTL = 30 * 60 * 1000;
 const BROWSE_PAGE_SIZE = 24;
 
+// Easter egg: typing one of these words in the search field turns the text
+// purple and fires a single cougar roar.
+const ROAR_TRIGGERS = ['cougar', 'catamount', 'cshs'];
+
 const SORT_OPTIONS = [
   { id: 'newest', label: 'Newest' },
   { id: 'oldest', label: 'Oldest' },
@@ -185,6 +189,7 @@ function App() {
   const searchInputRef = useRef(null);
   const searchListRef = useRef(null);
   const yearMenuRef = useRef(null);
+  const roarAudioRef = useRef(null);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -275,6 +280,7 @@ function App() {
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const normalizedBrowseQuery = browseQuery.trim().toLowerCase();
+  const roarActive = ROAR_TRIGGERS.some((word) => normalizedQuery.includes(word));
 
   const browseYearOptions = useMemo(() => {
     const years = new Set();
@@ -318,6 +324,9 @@ function App() {
   const hasBrowseFilters = browseSort !== 'newest' || browseYear !== 'all';
   const isSearching = Boolean(normalizedQuery);
   const visibleBrowseVideos = browseVideos.slice(0, visibleCount);
+  // While the first (uncached) load streams in, the page shows nothing but the
+  // loader, so the topbar and footer are held back until content is ready.
+  const isBootLoading = state.loading && videosWithMeta.length === 0;
 
   useEffect(() => {
     document.body.classList.toggle('search-mode', isSearching);
@@ -414,6 +423,28 @@ function App() {
     return true;
   };
 
+  // A single shared <audio> element guarantees roars never stack on top of one
+  // another: each new trigger rewinds and replays the same instance.
+  useEffect(() => {
+    if (!roarActive) return undefined;
+    if (!roarAudioRef.current) {
+      roarAudioRef.current = new Audio(new URL('../cougar_roar.mp3', import.meta.url).href);
+    }
+    const audio = roarAudioRef.current;
+    try {
+      audio.currentTime = 0;
+      const playback = audio.play();
+      if (playback && typeof playback.catch === 'function') {
+        playback.catch(() => {
+          /* autoplay may be blocked until the first user gesture — ignore */
+        });
+      }
+    } catch {
+      /* no audio support — the colour change still happens */
+    }
+    return undefined;
+  }, [roarActive]);
+
   const onSearchInputKeyDown = (event) => {
     if (event.key === 'ArrowDown' && focusSearchResult(1)) {
       event.preventDefault();
@@ -447,7 +478,8 @@ function App() {
   };
 
   return (
-    <main className="page-shell">
+    <main className={`page-shell ${isBootLoading ? 'booting' : ''}`}>
+      {isBootLoading ? null : (
       <header className="topbar">
         <button className="brand brand-button" type="button" onClick={goHome} title="CSHS AVP home">
           <img className="brand-logo" src={new URL('../cshsavp_logo.svg', import.meta.url).href} alt="CSHS AVP logo" />
@@ -466,7 +498,7 @@ function App() {
               <input
                 id="site-search"
                 ref={searchInputRef}
-                className="search-input"
+                className={`search-input ${roarActive ? 'roar' : ''}`}
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
@@ -581,8 +613,9 @@ function App() {
           </button>
         </nav>
       </header>
+      )}
 
-      {state.loading && videosWithMeta.length === 0 ? (
+      {isBootLoading ? (
         <div className="boot-loader" role="status" aria-live="polite">
           <span className="spinner" aria-hidden="true" />
           <p>Loading the latest from CSHS AVP…</p>
@@ -708,7 +741,14 @@ function App() {
                   <ChevronDownIcon />
                 </button>
                 {yearMenuOpen ? (
-                  <div className="year-menu" ref={yearMenuRef} role="listbox" aria-label="Filter by year" onKeyDown={onYearMenuKeyDown}>
+                  <div
+                    className="year-menu"
+                    ref={yearMenuRef}
+                    role="listbox"
+                    aria-label="Filter by year"
+                    onKeyDown={onYearMenuKeyDown}
+                    data-lenis-prevent
+                  >
                     <button
                       type="button"
                       role="option"
@@ -790,6 +830,7 @@ function App() {
         </section>
       )}
 
+      {isBootLoading ? null : (
       <footer className="site-footer">
         <div className="footer-brand">
           <img
@@ -829,6 +870,7 @@ function App() {
           </a>
         </div>
       </footer>
+      )}
     </main>
   );
 }

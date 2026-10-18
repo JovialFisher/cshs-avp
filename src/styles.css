@@ -385,6 +385,13 @@ body.search-mode .top-nav {
   background: transparent;
   color: var(--text);
   outline: none;
+  transition: color 260ms ease, text-shadow 260ms ease;
+}
+
+/* Easter egg: a roar trigger word smoothly tints the typed text purple. */
+.search-input.roar {
+  color: #a855f7;
+  text-shadow: 0 0 18px rgba(168, 85, 247, 0.55);
 }
 
 .search-input::placeholder {
@@ -397,6 +404,9 @@ body.search-mode .top-nav {
   height: 32px;
   padding: 0;
   flex: none;
+  /* Nudge the clear button toward the right edge so it sits comfortably close
+     to the end of the field instead of floating in the shell's padding. */
+  margin-right: -8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1376,6 +1386,20 @@ body.search-mode .top-nav {
 }
 
 /* Boot loader: centered spinner while the first (uncached) load streams in */
+.page-shell.booting {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0;
+}
+
+/* With the topbar and footer withheld, the loader owns the whole viewport. */
+.page-shell.booting .boot-loader {
+  min-height: auto;
+  flex: 1;
+}
+
 .boot-loader {
   min-height: calc(100vh - 220px);
   display: flex;
