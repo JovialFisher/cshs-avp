@@ -1615,4 +1615,35 @@ body.search-mode .top-nav {
   .footer-nav {
     width: 100%;
   }
+
+  /* Keep the site title readable instead of truncating it with an ellipsis. */
+  .topbar h1 {
+    font-size: 0.82rem;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+/* First tab stop: jump past the header straight to the video list. */
+.skip-link {
+  position: fixed;
+  top: -60px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+  transition: top 160ms ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 12px;
+}
+
+.empty-state .secondary-btn {
+  margin-top: 14px;
 }

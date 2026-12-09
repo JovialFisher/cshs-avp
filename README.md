@@ -10,6 +10,13 @@ This is an unofficial repository for College Station High School's Audio/Video P
 
 Watch videos from the CSHS AVP YouTube channel in a streaming-style experience, complete with video thumbnails, titles, view counts, and automatic updates whenever new content is published.
 
+### How the video list stays up to date
+
+The browser never calls the YouTube API. A scheduled job fetches the channel and writes one file, `public/videos.json`. The site reads that file. So the API key stays on the server, and a visit costs no API quota.
+
+- The job runs every 6 hours from `.github/workflows/sync-videos.yml`. Add the key as a repository secret named `YOUTUBE_API_KEY`.
+- To refresh the file by hand, run `npm run sync:videos`. The script reads `YOUTUBE_API_KEY` (or `VITE_YOUTUBE_API_KEY`) from the environment or from `.env`.
+
 ### Follow CSHS AVP
 
 <p>

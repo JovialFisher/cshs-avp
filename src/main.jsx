@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { createRoot } from 'react-dom/client';
-import { loadChannelVideos, readCachedChannelVideos } from './lib/youtube.js';
+import { formatDate, loadChannelVideos, readCachedChannelVideos } from './lib/youtube.js';
 import './styles.css';
 
 const CACHE_TTL = 30 * 60 * 1000;
@@ -40,7 +40,9 @@ function parseHash() {
   const params = new URLSearchParams(queryString || '');
   return {
     view: path === 'browse' ? 'browse' : 'home',
-    query: params.get('q') || ''
+    query: params.get('q') || '',
+    sort: params.get('sort') || 'newest',
+    year: params.get('year') || 'all'
   };
 }
 
@@ -118,15 +120,6 @@ function XIcon() {
   );
 }
 
-function formatPublished(value) {
-  if (!value) return 'Recently';
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  }).format(new Date(value));
-}
-
 function formatDuration(iso) {
   const match = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso || '');
   if (!match) return '';
@@ -139,25 +132,37 @@ function formatDuration(iso) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function VideoCard({ video, index }) {
+// One card for both grids: the home grid uses the boxed card, browse uses the
+// flat variant. Same markup, different class names.
+function VideoCard({ video, index, variant = 'card' }) {
+  const isBrowse = variant === 'browse';
+  const delay = isBrowse ? (index % BROWSE_PAGE_SIZE) * 30 : index * 90;
+
   return (
     <a
-      className="video-card reveal"
+      className={`${isBrowse ? 'browse-card' : 'video-card'} reveal`}
       href={`https://www.youtube.com/watch?v=${video.id}`}
       target="_blank"
       rel="noreferrer"
-      style={{ animationDelay: `${index * 90}ms` }}
+      style={{ animationDelay: `${delay}ms` }}
       aria-label={video.title}
     >
-      <div className="thumb-wrap">
-        <img src={video.thumbnail} alt="" loading="lazy" decoding="async" />
+      <div className={isBrowse ? 'browse-thumb' : 'thumb-wrap'}>
+        <img
+          src={video.thumbnail}
+          alt=""
+          width="1280"
+          height="720"
+          loading="lazy"
+          decoding="async"
+        />
         <PlayBadge />
         <div className="badge-duration">{formatDuration(video.duration)}</div>
       </div>
-      <div className="video-body">
+      <div className={isBrowse ? 'browse-body' : 'video-body'}>
         <h4>{video.title}</h4>
-        <p className="video-meta-line">
-          {video.views} views · {formatPublished(video.publishedAt)}
+        <p className={isBrowse ? undefined : 'video-meta-line'}>
+          {video.views} views · {formatDate(video.publishedAt)}
         </p>
       </div>
     </a>
@@ -180,10 +185,12 @@ function App() {
   const [searchSort, setSearchSort] = useState('newest');
   const [searchYear, setSearchYear] = useState('all');
   const [searchFiltersOpen, setSearchFiltersOpen] = useState(false);
-  const [browseSort, setBrowseSort] = useState('newest');
-  const [browseYear, setBrowseYear] = useState('all');
+  const [browseSort, setBrowseSort] = useState(() => parseHash().sort);
+  const [browseYear, setBrowseYear] = useState(() => parseHash().year);
   const [yearMenuOpen, setYearMenuOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(BROWSE_PAGE_SIZE);
+  const [searchDismissed, setSearchDismissed] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
   const lenisRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -229,7 +236,8 @@ function App() {
   useEffect(() => {
     let active = true;
     const cached = readCachedChannelVideos();
-    if (cached && Date.now() - (cached.savedAt || 0) < CACHE_TTL) {
+    // A retry must bypass the cache, otherwise it can never recover.
+    if (reloadToken === 0 && cached && Date.now() - (cached.savedAt || 0) < CACHE_TTL) {
       return undefined;
     }
 
@@ -245,6 +253,7 @@ function App() {
       })
       .catch((error) => {
         if (!active) return;
+        console.warn('Could not load the channel videos:', error);
         setState((prev) => ({
           loading: false,
           error: error.message || 'Unable to load videos.',
@@ -256,13 +265,18 @@ function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadToken]);
 
   useEffect(() => {
     const syncView = () => {
+      // Anchor links such as the skip link must not reset the view.
+      const hash = window.location.hash;
+      if (hash && hash !== '#browse' && !hash.startsWith('#browse?')) return;
       const parsed = parseHash();
       setView(parsed.view);
       setBrowseQuery(parsed.query);
+      setBrowseSort(parsed.sort);
+      setBrowseYear(parsed.year);
       scrollTop();
     };
     window.addEventListener('hashchange', syncView);
@@ -328,10 +342,57 @@ function App() {
   // loader, so the topbar and footer are held back until content is ready.
   const isBootLoading = state.loading && videosWithMeta.length === 0;
 
+  const searchDropdownOpen = isSearching && !searchDismissed;
+
+  const retryLoad = () => {
+    setState((prev) => ({ ...prev, loading: true, error: '' }));
+    setReloadToken((token) => token + 1);
+  };
+
   useEffect(() => {
     document.body.classList.toggle('search-mode', isSearching);
     return () => document.body.classList.remove('search-mode');
   }, [isSearching]);
+
+  // A new search reopens the result panel after it was dismissed.
+  useEffect(() => {
+    setSearchDismissed(false);
+  }, [searchQuery]);
+
+  // Escape or a click outside closes the result panel, as with the filters.
+  useEffect(() => {
+    if (!searchDropdownOpen) return undefined;
+    const onDocClick = (event) => {
+      if (!event.target.closest('.search-area')) {
+        setSearchDismissed(true);
+      }
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        setSearchDismissed(true);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [searchDropdownOpen]);
+
+  // Keep sort and year in the URL so a filtered view can be shared.
+  useEffect(() => {
+    if (view !== 'browse') return;
+    const params = new URLSearchParams();
+    if (browseQuery) params.set('q', browseQuery);
+    if (browseSort !== 'newest') params.set('sort', browseSort);
+    if (browseYear !== 'all') params.set('year', browseYear);
+    const query = params.toString();
+    const nextHash = `#browse${query ? `?${query}` : ''}`;
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
+  }, [view, browseQuery, browseSort, browseYear]);
 
   // The filters button only exists while searching; close its popover when the
   // search is cleared so it can't linger without a trigger.
@@ -479,6 +540,9 @@ function App() {
 
   return (
     <main className={`page-shell ${isBootLoading ? 'booting' : ''}`}>
+      <a className="skip-link" href="#videos">
+        Skip to videos
+      </a>
       {isBootLoading ? null : (
       <header className="topbar">
         <button className="brand brand-button" type="button" onClick={goHome} title="CSHS AVP home">
@@ -571,7 +635,7 @@ function App() {
             ) : null}
           </div>
 
-          {normalizedQuery ? (
+          {searchDropdownOpen ? (
             <div className="search-dropdown" ref={searchListRef} role="group" aria-label="Search results">
               {searchResults.length > 0 ? (
                 searchResults.map((video) => (
@@ -582,12 +646,13 @@ function App() {
                     target="_blank"
                     rel="noreferrer"
                     onKeyDown={onSearchResultKeyDown}
+                    onClick={() => setSearchDismissed(true)}
                   >
                     <img src={video.thumbnail} alt="" aria-hidden="true" loading="lazy" decoding="async" />
                     <div>
                       <strong>{video.title}</strong>
                       <span>
-                        {video.views} views · {formatPublished(video.publishedAt)}
+                        {video.views} views · {formatDate(video.publishedAt)}
                       </span>
                     </div>
                   </a>
@@ -596,7 +661,14 @@ function App() {
                 <p className="search-empty">No results found for "{searchQuery}".</p>
               )}
               {searchMatches.length > searchResults.length ? (
-                <button className="search-more" type="button" onClick={() => goBrowse(searchQuery.trim())}>
+                <button
+                  className="search-more"
+                  type="button"
+                  onClick={() => {
+                    setSearchDismissed(true);
+                    goBrowse(searchQuery.trim());
+                  }}
+                >
                   View all {searchMatches.length} results in Browse
                 </button>
               ) : null}
@@ -622,8 +694,8 @@ function App() {
         </div>
       ) : view === 'home' ? (
         <>
-          <section className="hero-banner reveal">
-            {featured ? (
+          {featured ? (
+            <section className="hero-banner reveal">
               <div className="hero-banner-link">
                 <div className="hero-banner-media">
                   <img src={featured.thumbnail} alt={featured.title} fetchPriority="high" decoding="async" />
@@ -634,7 +706,7 @@ function App() {
                   <h2>{featured.title}</h2>
                   <div className="hero-banner-meta">
                     <span>{featured.views} views</span>
-                    <span>{formatPublished(featured.publishedAt)}</span>
+                    <span>{formatDate(featured.publishedAt)}</span>
                     <span>{channel?.title || 'CSHS AVP'}</span>
                   </div>
                   <div className="hero-actions">
@@ -647,12 +719,8 @@ function App() {
                   </div>
                 </div>
               </div>
-            ) : (
-              <div className="preview-empty hero-banner-empty">
-                <p>Connect the API key to show the latest upload.</p>
-              </div>
-            )}
-          </section>
+            </section>
+          ) : null}
 
           <section className="videos-section" id="videos">
             <div className="section-heading reveal">
@@ -660,15 +728,24 @@ function App() {
                 <p className="section-label">Latest uploads</p>
                 <h3>Recent work from the channel</h3>
               </div>
-              {state.error ? <span className="status-badge warning">{state.error}</span> : null}
+              {state.error && state.videos.length > 0 ? (
+                <span className="status-badge warning">Showing saved videos. Live update is unavailable.</span>
+              ) : null}
             </div>
 
             <div className="video-grid">
               {homeVideos.length > 0 ? (
                 homeVideos.map((video, index) => <VideoCard video={video} index={index} key={video.id} />)
+              ) : state.error ? (
+                <div className="empty-state reveal">
+                  <p>We could not load the videos right now.</p>
+                  <button className="secondary-btn" type="button" onClick={retryLoad}>
+                    Try again
+                  </button>
+                </div>
               ) : (
                 <div className="empty-state reveal">
-                  <p>Connect the API key to show the latest uploads.</p>
+                  <p>No videos to show yet.</p>
                 </div>
               )}
             </div>
@@ -690,7 +767,7 @@ function App() {
           </section>
         </>
       ) : (
-        <section className="browse-page">
+        <section className="browse-page" id="videos">
           <div className="section-heading reveal">
             <div>
               <p className="section-label">Browse all videos</p>
@@ -791,27 +868,7 @@ function App() {
           <div className="browse-grid">
             {visibleBrowseVideos.length > 0 ? (
               visibleBrowseVideos.map((video, index) => (
-                <a
-                  className="browse-card reveal"
-                  href={`https://www.youtube.com/watch?v=${video.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ animationDelay: `${(index % BROWSE_PAGE_SIZE) * 30}ms` }}
-                  key={video.id}
-                  aria-label={video.title}
-                >
-                  <div className="browse-thumb">
-                    <img src={video.thumbnail} alt="" loading="lazy" decoding="async" />
-                    <PlayBadge />
-                    <div className="badge-duration">{formatDuration(video.duration)}</div>
-                  </div>
-                  <div className="browse-body">
-                    <h4>{video.title}</h4>
-                    <p>
-                      {video.views} views · {formatPublished(video.publishedAt)}
-                    </p>
-                  </div>
-                </a>
+                <VideoCard video={video} index={index} variant="browse" key={video.id} />
               ))
             ) : (
               <div className="empty-state reveal">

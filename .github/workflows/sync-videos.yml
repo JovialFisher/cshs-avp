@@ -1,0 +1,43 @@
+name: Sync YouTube videos
+
+# Refreshes public/videos.json from the channel. The API key is a repository
+# secret, so it stays on GitHub and never reaches the browser.
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-youtube-videos
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fetch the video list
+        run: node scripts/sync-youtube.mjs
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+
+      - name: Commit the new list when it changed
+        run: |
+          if git diff --quiet -- public/videos.json; then
+            echo "The video list did not change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/videos.json
+          git commit -m "Update the cached YouTube video list"
+          git push
