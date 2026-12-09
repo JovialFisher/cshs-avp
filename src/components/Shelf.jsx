@@ -11,7 +11,7 @@ export function Shelf({ title, videos, onBrowse }) {
           View all
         </button>
       </div>
-      <div className="shelf-track" data-lenis-prevent>
+      <div className="shelf-track">
         {videos.map((video) => (
           <VideoCard video={video} key={video.id} />
         ))}

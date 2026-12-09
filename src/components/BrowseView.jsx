@@ -82,7 +82,6 @@ export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort,
                 role="listbox"
                 aria-label="Filter by year"
                 onKeyDown={onYearMenuKeyDown}
-                data-lenis-prevent
               >
                 <button
                   type="button"

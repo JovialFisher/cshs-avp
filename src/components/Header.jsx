@@ -13,8 +13,6 @@ export function Header({ view, videos, years, onHome, onBrowse }) {
         </div>
       </button>
 
-      <SearchBar videos={videos} years={years} onBrowse={onBrowse} />
-
       <nav className="top-nav" aria-label="Primary">
         <button className={`nav-chip ${view === 'home' ? 'active' : ''}`} type="button" onClick={onHome}>
           Home
@@ -23,6 +21,8 @@ export function Header({ view, videos, years, onHome, onBrowse }) {
           Browse
         </button>
       </nav>
+
+      <SearchBar videos={videos} years={years} onBrowse={onBrowse} />
     </header>
   );
 }

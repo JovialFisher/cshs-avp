@@ -5,12 +5,12 @@ import { HomeView } from './components/HomeView.jsx';
 import { SiteFooter } from './components/SiteFooter.jsx';
 import { useChannelVideos } from './hooks/useChannelVideos.js';
 import { useHashRoute } from './hooks/useHashRoute.js';
-import { useSmoothScroll } from './hooks/useSmoothScroll.js';
+import { useScrollTop } from './hooks/useScrollTop.js';
 import { buildSearchIndex, yearOptions } from './lib/videos.js';
 
 export function App() {
   const { loading, error, channel, videos, retry } = useChannelVideos();
-  const scrollTop = useSmoothScroll();
+  const scrollTop = useScrollTop();
   const route = useHashRoute(scrollTop);
 
   const searchIndex = useMemo(() => buildSearchIndex(videos), [videos]);
