@@ -11,7 +11,8 @@ export function useChannelVideos() {
       loading: !cached,
       error: '',
       channel: cached?.channel || null,
-      videos: cached?.videos || []
+      videos: cached?.videos || [],
+      generatedAt: cached?.generatedAt || ''
     };
   });
   const [reloadToken, setReloadToken] = useState(0);
@@ -31,7 +32,8 @@ export function useChannelVideos() {
           loading: false,
           error: data.error || '',
           channel: data.channel,
-          videos: data.videos
+          videos: data.videos,
+          generatedAt: data.generatedAt || ''
         });
       })
       .catch((error) => {
@@ -41,7 +43,8 @@ export function useChannelVideos() {
           loading: false,
           error: error.message || 'Unable to load videos.',
           channel: prev.channel,
-          videos: prev.videos
+          videos: prev.videos,
+          generatedAt: prev.generatedAt
         }));
       });
 

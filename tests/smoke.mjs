@@ -53,7 +53,7 @@ try {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForSelector('.video-card', { timeout: 20000 });
   check('home shows video cards', (await page.locator('.video-card').count()) > 0);
-  check('home shows the shelves', (await page.locator('.shelf').count()) === 3);
+  check('home shows the shelves', (await page.locator('.shelf').count()) >= 3);
   check('home shows the latest upload', (await page.locator('.latest').count()) === 1);
   check('no page errors', pageErrors.length === 0, pageErrors.join('; '));
 
@@ -71,12 +71,16 @@ try {
   check('a click outside closes the result panel', (await page.locator('.search-dropdown').count()) === 0);
 
   // Browse deep link
-  await page.goto(`${BASE}#browse?sort=popular&year=2026`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}#browse?sort=popular&year=2025`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.browse-grid .video-card', { timeout: 20000 });
   check('browse deep link shows cards', (await page.locator('.browse-grid .video-card').count()) > 0);
   check(
     'deep link applies the sort',
-    (await page.locator('.filter-chip.active').first().innerText()) === 'Most Viewed'
+    (await page.locator('.filter-chip.active').first().innerText()) === 'Most viewed'
+  );
+  check(
+    'deep link applies the school year',
+    (await page.locator('.year-dropdown-toggle').innerText()).includes('2025–26')
   );
   await page.click('.filter-chip:has-text("Oldest")');
   await page.waitForTimeout(300);

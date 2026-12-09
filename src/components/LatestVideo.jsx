@@ -1,4 +1,4 @@
-import { formatDate, formatDuration } from '../lib/format.js';
+import { formatDate, formatDuration, formatStamp } from '../lib/format.js';
 
 export function LatestVideo({ video, channelTitle, onBrowse }) {
   const duration = formatDuration(video.duration);
@@ -16,7 +16,10 @@ export function LatestVideo({ video, channelTitle, onBrowse }) {
       </a>
 
       <div className="latest-copy">
-        <p className="latest-label">Latest upload</p>
+        <p className="latest-label">
+          Latest upload
+          <span className="latest-stamp">{formatStamp(video.publishedAt)}</span>
+        </p>
         <h2>{video.title}</h2>
         <p className="latest-meta">
           {video.views} views · {formatDate(video.publishedAt)}

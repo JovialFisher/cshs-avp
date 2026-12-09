@@ -1,4 +1,5 @@
 import { FacebookIcon, InstagramIcon, XIcon, YouTubeIcon } from './Icons.jsx';
+import { formatDateTime } from '../lib/format.js';
 
 const LOGO_URL = new URL('../../cshsavp_logo.svg', import.meta.url).href;
 
@@ -13,14 +14,19 @@ const SOCIAL_LINKS = [
   { href: 'https://x.com/cshsavp', label: 'Open CSHS AVP on X', Icon: XIcon }
 ];
 
-export function SiteFooter({ onHome, onBrowse, onScrollTop }) {
+export function SiteFooter({ onHome, onBrowse, onScrollTop, videoCount, updatedAt }) {
+  const updated = formatDateTime(updatedAt);
+
   return (
     <footer className="site-footer">
       <div className="footer-brand">
         <img className="footer-brand-logo" src={LOGO_URL} alt="" aria-hidden="true" />
         <div>
-          <p className="footer-label">CSHS AVP</p>
           <p className="footer-copy">College Station High School Audio Video Production</p>
+          <p className="colophon">
+            {videoCount} {videoCount === 1 ? 'video' : 'videos'}
+            {updated ? ` · updated ${updated}` : ''} · press / to search
+          </p>
         </div>
       </div>
 

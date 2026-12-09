@@ -13,6 +13,7 @@
   --text: #e8e8ea;
   --dim: #96969d;
   --brand: #b483e8;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --container: 1180px;
   --gutter: 24px;
   --radius: 3px;
@@ -166,9 +167,9 @@ p {
 }
 
 .nav-chip {
+  position: relative;
   padding: 0 0 2px;
   border: 0;
-  border-bottom: 1px solid transparent;
   border-radius: 0;
   background: none;
   color: var(--dim);
@@ -182,7 +183,25 @@ p {
 
 .nav-chip.active {
   color: var(--text);
-  border-bottom-color: var(--brand);
+}
+
+/* The one motion on the page: the underline slides in under the pointer. */
+.top-nav .nav-chip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 140ms ease;
+}
+
+.top-nav .nav-chip:hover::after,
+.top-nav .nav-chip.active::after {
+  transform: scaleX(1);
 }
 
 /* ---------- search ---------- */
@@ -533,8 +552,20 @@ p {
 }
 
 .latest-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--dim);
   font-size: 0.76rem;
+}
+
+.latest-stamp {
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+  color: var(--brand);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
 }
 
 .latest-copy h2 {
@@ -546,7 +577,9 @@ p {
 
 .latest-meta {
   color: var(--dim);
-  font-size: 0.82rem;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .latest-actions {
@@ -577,7 +610,49 @@ p {
   font-weight: 600;
 }
 
+.shelf-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shelf-arrow {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.shelf-arrow svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  transform: rotate(90deg);
+}
+
+.shelf-arrow--on svg {
+  transform: rotate(-90deg);
+}
+
+.shelf-arrow:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.shelf-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .shelf-action {
+  margin-left: 6px;
   padding: 0;
   border: 0;
   background: none;
@@ -594,8 +669,8 @@ p {
 .shelf-track {
   display: grid;
   grid-auto-flow: column;
-  /* 214px leaves a sliver of the next card, so the row reads as scrollable. */
-  grid-auto-columns: 214px;
+  /* Five cards fit the row exactly; the arrows show that there is more. */
+  grid-auto-columns: 224px;
   gap: 14px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -637,7 +712,8 @@ p {
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.85);
   color: #fff;
-  font-size: 0.7rem;
+  font-family: var(--mono);
+  font-size: 0.68rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -646,7 +722,23 @@ p {
 }
 
 .video-body {
+  display: flex;
+  gap: 8px;
   padding-top: 7px;
+}
+
+.video-text {
+  min-width: 0;
+}
+
+/* Chart number for the most viewed row. */
+.rank {
+  flex: none;
+  width: 18px;
+  color: var(--brand);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.5;
 }
 
 .video-body h4 {
@@ -666,7 +758,38 @@ p {
 .video-meta-line {
   margin-top: 3px;
   color: var(--dim);
-  font-size: 0.76rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.video-desc {
+  margin-top: 4px;
+  color: var(--dim);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* List layout in Browse: a wide row with the description. */
+.video-card--row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.video-card--row .video-body {
+  padding-top: 0;
+}
+
+.video-card--row .video-text {
+  max-width: 68ch;
 }
 
 /* ---------- browse ---------- */
@@ -688,7 +811,9 @@ p {
 .page-note {
   margin-top: 4px;
   color: var(--dim);
-  font-size: 0.82rem;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .browse-toolbar {
@@ -768,14 +893,52 @@ p {
   font-weight: 600;
 }
 
-.browse-clear {
+.browse-tail {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.layout-toggle {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.layout-toggle button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.layout-toggle button + button {
+  border-left: 1px solid var(--line);
+}
+
+.layout-toggle button:hover:not(.active) {
+  color: var(--text);
+}
+
+.layout-toggle button.active {
+  background: #e8e8ea;
+  color: #111;
 }
 
 .browse-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 22px 16px;
+}
+
+.browse-grid--list {
+  grid-template-columns: 1fr;
+  gap: 12px;
 }
 
 .browse-more-wrap {
@@ -858,6 +1021,15 @@ p {
 
 .footer-copy {
   color: var(--dim);
+}
+
+/* The small print that says a person runs the site. */
+.colophon {
+  margin-top: 2px;
+  color: #6d6d74;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .footer-nav {
@@ -1003,7 +1175,7 @@ p {
   }
 
   .shelf-track {
-    grid-auto-columns: 168px;
+    grid-auto-columns: 176px;
     gap: 10px;
   }
 
@@ -1033,8 +1205,12 @@ p {
     border-left: 0;
   }
 
-  .browse-clear {
+  .browse-tail {
     margin-left: 0;
+  }
+
+  .video-card--row {
+    grid-template-columns: 130px minmax(0, 1fr);
   }
 
   .site-footer {

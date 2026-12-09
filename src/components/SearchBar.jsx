@@ -5,7 +5,8 @@ import { formatDate } from '../lib/format.js';
 import {
   SEARCH_RESULT_LIMIT,
   filterByQuery,
-  filterByYear,
+  filterBySchoolYear,
+  schoolYearLabel,
   sortVideos
 } from '../lib/videos.js';
 import { useFilters } from '../hooks/useFilters.js';
@@ -30,7 +31,7 @@ export function SearchBar({ videos, years, onBrowse }) {
   );
 
   const results = useMemo(
-    () => sortVideos(filterByYear(matches, year), sort).slice(0, SEARCH_RESULT_LIMIT),
+    () => sortVideos(filterBySchoolYear(matches, year), sort).slice(0, SEARCH_RESULT_LIMIT),
     [matches, sort, year]
   );
 
@@ -43,6 +44,24 @@ export function SearchBar({ videos, years, onBrowse }) {
     document.body.classList.toggle('search-mode', isSearching);
     return () => document.body.classList.remove('search-mode');
   }, [isSearching]);
+
+  // Press / anywhere to jump into the search field.
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      inputRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   // The filters button only exists while searching; close its panel when the
   // search is cleared so it cannot linger without a trigger.
@@ -149,7 +168,7 @@ export function SearchBar({ videos, years, onBrowse }) {
                   aria-pressed={year === String(option)}
                   onClick={() => setYear(String(option))}
                 >
-                  {option}
+                  {schoolYearLabel(option)}
                 </button>
               ))}
             </div>

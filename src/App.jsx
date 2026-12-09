@@ -6,15 +6,15 @@ import { SiteFooter } from './components/SiteFooter.jsx';
 import { useChannelVideos } from './hooks/useChannelVideos.js';
 import { useHashRoute } from './hooks/useHashRoute.js';
 import { useScrollTop } from './hooks/useScrollTop.js';
-import { buildSearchIndex, yearOptions } from './lib/videos.js';
+import { buildSearchIndex, schoolYearOptions } from './lib/videos.js';
 
 export function App() {
-  const { loading, error, channel, videos, retry } = useChannelVideos();
+  const { loading, error, channel, videos, generatedAt, retry } = useChannelVideos();
   const scrollTop = useScrollTop();
   const route = useHashRoute(scrollTop);
 
   const searchIndex = useMemo(() => buildSearchIndex(videos), [videos]);
-  const years = useMemo(() => yearOptions(searchIndex), [searchIndex]);
+  const years = useMemo(() => schoolYearOptions(searchIndex), [searchIndex]);
 
   // While the first (uncached) load streams in, the page shows nothing but the
   // loader, so the header and footer are held back until content is ready.
@@ -58,7 +58,13 @@ export function App() {
       )}
 
       {isBootLoading ? null : (
-        <SiteFooter onHome={route.goHome} onBrowse={route.goBrowse} onScrollTop={scrollTop} />
+        <SiteFooter
+          onHome={route.goHome}
+          onBrowse={route.goBrowse}
+          onScrollTop={scrollTop}
+          videoCount={videos.length}
+          updatedAt={generatedAt}
+        />
       )}
     </main>
   );

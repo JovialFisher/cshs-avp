@@ -1,7 +1,7 @@
 import { LatestVideo } from './LatestVideo.jsx';
 import { Shelf } from './Shelf.jsx';
 import { StatusMessage } from './StatusMessage.jsx';
-import { sortVideos } from '../lib/videos.js';
+import { schoolYearLabel, schoolYearOptions, schoolYearStart, sortVideos } from '../lib/videos.js';
 
 const SHELF_SIZE = 12;
 
@@ -10,15 +10,16 @@ export function HomeView({ videos, channel, error, onRetry, onBrowse }) {
   const recent = videos.slice(0, SHELF_SIZE);
   const mostViewed = sortVideos(videos, 'popular').slice(0, SHELF_SIZE);
 
-  const latestYear = videos.reduce((newest, video) => {
-    const year = new Date(video.publishedAt || 0).getFullYear();
-    return Number.isFinite(year) && year > newest ? year : newest;
-  }, 0);
-  const fromLatestYear = latestYear
-    ? videos
-        .filter((video) => new Date(video.publishedAt || 0).getFullYear() === latestYear)
-        .slice(0, SHELF_SIZE)
-    : [];
+  // Two school-year rows, newest first. A year with only a video or two is
+  // skipped, because a row with one card looks like a mistake.
+  const yearRows = [];
+  for (const start of schoolYearOptions(videos)) {
+    const items = videos.filter((video) => schoolYearStart(video.publishedAt) === start);
+    if (items.length >= 3) {
+      yearRows.push({ start, items: items.slice(0, SHELF_SIZE) });
+    }
+    if (yearRows.length === 2) break;
+  }
 
   return (
     <>
@@ -40,8 +41,20 @@ export function HomeView({ videos, channel, error, onRetry, onBrowse }) {
         ) : (
           <>
             <Shelf title="New uploads" videos={recent} onBrowse={() => onBrowse('', { sort: 'newest' })} />
-            <Shelf title="Most viewed" videos={mostViewed} onBrowse={() => onBrowse('', { sort: 'popular' })} />
-            <Shelf title={String(latestYear)} videos={fromLatestYear} onBrowse={() => onBrowse('', { year: String(latestYear) })} />
+            <Shelf
+              title="Most viewed"
+              videos={mostViewed}
+              numbered
+              onBrowse={() => onBrowse('', { sort: 'popular' })}
+            />
+            {yearRows.map((row) => (
+              <Shelf
+                key={row.start}
+                title={schoolYearLabel(row.start)}
+                videos={row.items}
+                onBrowse={() => onBrowse('', { year: String(row.start) })}
+              />
+            ))}
           </>
         )}
       </div>
@@ -55,12 +68,7 @@ export function HomeView({ videos, channel, error, onRetry, onBrowse }) {
             special effects tools. There are film festivals and video competitions during the year.
           </p>
           <div className="about-actions">
-            <a
-              className="secondary-btn"
-              href="https://www.youtube.com/cshsavp"
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="secondary-btn" href="https://www.youtube.com/cshsavp" target="_blank" rel="noreferrer">
               CSHS AVP on YouTube
             </a>
             <button className="secondary-btn" type="button" onClick={() => onBrowse('')}>

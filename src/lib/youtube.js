@@ -23,7 +23,8 @@ function cacheChannelVideos(data) {
       JSON.stringify({
         savedAt: Date.now(),
         channel: data.channel,
-        videos: data.videos
+        videos: data.videos,
+        generatedAt: data.generatedAt || ''
       })
     );
   } catch {
@@ -47,6 +48,7 @@ export async function loadChannelVideos() {
     const result = {
       channel: data.channel || null,
       videos: data.videos,
+      generatedAt: data.generatedAt || '',
       error: ''
     };
     cacheChannelVideos(result);
@@ -56,6 +58,7 @@ export async function loadChannelVideos() {
       return {
         channel: cached.channel,
         videos: cached.videos,
+        generatedAt: cached.generatedAt || '',
         error: error.message || 'Showing saved videos.'
       };
     }

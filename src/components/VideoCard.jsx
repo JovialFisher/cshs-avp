@@ -1,13 +1,14 @@
 import { formatDate, formatDuration } from '../lib/format.js';
 
-// One card everywhere. No entrance animation, no hover lift: the row and the
-// grid show the same thing.
-export function VideoCard({ video }) {
+// One card everywhere. `rank` numbers a chart row. `layout="list"` is the
+// wide row used by the list view in Browse.
+export function VideoCard({ video, rank, layout = 'grid' }) {
   const duration = formatDuration(video.duration);
+  const isList = layout === 'list';
 
   return (
     <a
-      className="video-card"
+      className={`video-card${isList ? ' video-card--row' : ''}`}
       href={`https://www.youtube.com/watch?v=${video.id}`}
       target="_blank"
       rel="noreferrer"
@@ -18,10 +19,14 @@ export function VideoCard({ video }) {
         <div className="badge-duration">{duration}</div>
       </div>
       <div className="video-body">
-        <h4>{video.title}</h4>
-        <p className="video-meta-line">
-          {video.views} views · {formatDate(video.publishedAt)}
-        </p>
+        {rank ? <span className="rank">{String(rank).padStart(2, '0')}</span> : null}
+        <div className="video-text">
+          <h4>{video.title}</h4>
+          <p className="video-meta-line">
+            {video.views} views · {formatDate(video.publishedAt)}
+          </p>
+          {isList && video.description ? <p className="video-desc">{video.description}</p> : null}
+        </div>
       </div>
     </a>
   );

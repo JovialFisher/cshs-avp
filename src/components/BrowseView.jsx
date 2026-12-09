@@ -3,18 +3,25 @@ import { ChevronDownIcon } from './Icons.jsx';
 import { SortChips } from './SortChips.jsx';
 import { StatusMessage } from './StatusMessage.jsx';
 import { VideoCard } from './VideoCard.jsx';
-import { BROWSE_PAGE_SIZE, filterByQuery, filterByYear, sortVideos } from '../lib/videos.js';
+import {
+  BROWSE_PAGE_SIZE,
+  filterByQuery,
+  filterBySchoolYear,
+  schoolYearLabel,
+  sortVideos
+} from '../lib/videos.js';
 import { usePopover } from '../hooks/usePopover.js';
 
 export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort, onYear, onReset }) {
   const [visibleCount, setVisibleCount] = useState(BROWSE_PAGE_SIZE);
+  const [layout, setLayout] = useState('grid');
   const [yearMenuOpen, setYearMenuOpen] = usePopover('.year-dropdown');
   const yearMenuRef = useRef(null);
 
   const normalizedQuery = query.trim().toLowerCase();
 
   const list = useMemo(
-    () => sortVideos(filterByYear(filterByQuery(videos, normalizedQuery), year), sort),
+    () => sortVideos(filterBySchoolYear(filterByQuery(videos, normalizedQuery), year), sort),
     [videos, normalizedQuery, year, sort]
   );
 
@@ -72,7 +79,7 @@ export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort,
               aria-haspopup="listbox"
               aria-expanded={yearMenuOpen}
             >
-              {year === 'all' ? 'All years' : year}
+              {year === 'all' ? 'All years' : schoolYearLabel(Number(year))}
               <ChevronDownIcon />
             </button>
             {yearMenuOpen ? (
@@ -80,7 +87,7 @@ export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort,
                 className="year-menu"
                 ref={yearMenuRef}
                 role="listbox"
-                aria-label="Filter by year"
+                aria-label="Filter by school year"
                 onKeyDown={onYearMenuKeyDown}
               >
                 <button
@@ -92,16 +99,16 @@ export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort,
                 >
                   All years
                 </button>
-                {years.map((option) => (
+                {years.map((start) => (
                   <button
-                    key={option}
+                    key={start}
                     type="button"
                     role="option"
-                    aria-selected={year === String(option)}
-                    className={`year-option ${year === String(option) ? 'selected' : ''}`}
-                    onClick={() => pickYear(String(option))}
+                    aria-selected={year === String(start)}
+                    className={`year-option ${year === String(start) ? 'selected' : ''}`}
+                    onClick={() => pickYear(String(start))}
                   >
-                    {option}
+                    {schoolYearLabel(start)}
                   </button>
                 ))}
               </div>
@@ -109,17 +116,37 @@ export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort,
           </div>
         </div>
 
-        {hasFilters ? (
-          <button className="text-link browse-clear" type="button" onClick={onReset}>
-            Reset
-          </button>
-        ) : null}
+        <div className="browse-tail">
+          {hasFilters ? (
+            <button className="text-link" type="button" onClick={onReset}>
+              Reset
+            </button>
+          ) : null}
+          <div className="layout-toggle" role="group" aria-label="Layout">
+            <button
+              type="button"
+              className={layout === 'grid' ? 'active' : ''}
+              aria-pressed={layout === 'grid'}
+              onClick={() => setLayout('grid')}
+            >
+              Grid
+            </button>
+            <button
+              type="button"
+              className={layout === 'list' ? 'active' : ''}
+              aria-pressed={layout === 'list'}
+              onClick={() => setLayout('list')}
+            >
+              List
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="browse-grid">
+      <div className={`browse-grid${layout === 'list' ? ' browse-grid--list' : ''}`}>
         {visibleVideos.length > 0 ? (
           visibleVideos.map((video) => (
-            <VideoCard video={video} key={video.id} />
+            <VideoCard video={video} layout={layout} key={video.id} />
           ))
         ) : (
           <StatusMessage message="No videos match these filters." />
