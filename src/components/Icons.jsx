@@ -22,16 +22,6 @@ export function ClearIcon() {
   );
 }
 
-export function PlayBadge() {
-  return (
-    <span className="play-badge" aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <path d="M8 5v14l11-7z" />
-      </svg>
-    </span>
-  );
-}
-
 export function ChevronDownIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

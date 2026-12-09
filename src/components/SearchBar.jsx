@@ -101,7 +101,7 @@ export function SearchBar({ videos, years, onBrowse }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="Search videos, stories, and highlights"
+            placeholder="Search videos"
             aria-label="Search videos"
             autoComplete="off"
           />
@@ -185,11 +185,11 @@ export function SearchBar({ videos, years, onBrowse }) {
               </a>
             ))
           ) : (
-            <p className="search-empty">No results found for "{query}".</p>
+            <p className="search-empty">No results for "{query}".</p>
           )}
           {matches.length > results.length ? (
             <button className="search-more" type="button" onClick={openBrowse}>
-              View all {matches.length} results in Browse
+              View all {matches.length} results
             </button>
           ) : null}
         </div>

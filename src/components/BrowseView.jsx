@@ -19,6 +19,7 @@ export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort,
   );
 
   const visibleVideos = list.slice(0, visibleCount);
+  const hasFilters = sort !== 'newest' || year !== 'all';
 
   useEffect(() => {
     setVisibleCount(BROWSE_PAGE_SIZE);
@@ -43,38 +44,30 @@ export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort,
 
   return (
     <section className="browse-page" id="videos">
-      <div className="section-heading reveal">
+      <div className="browse-head">
         <div>
-          <p className="section-label">Browse all videos</p>
-          <h3>{query ? `Results for “${query}”` : 'All Videos'}</h3>
-          <p className="browse-summary">
-            Showing {visibleVideos.length} of {list.length} video
-            {list.length === 1 ? '' : 's'} · Sort the archive, filter by year, and dive into the full broadcast library.
+          <h2 className="page-title">{query ? `Results for “${query}”` : 'All videos'}</h2>
+          <p className="page-note">
+            {visibleVideos.length} of {list.length} {list.length === 1 ? 'video' : 'videos'}
           </p>
         </div>
-      </div>
-
-      {query ? (
-        <div className="browse-search-term reveal">
-          <span>
-            Searching for <strong>{query}</strong>
-          </span>
-          <button className="nav-chip" type="button" onClick={() => onBrowse('')}>
+        {query ? (
+          <button className="text-link" type="button" onClick={() => onBrowse('')}>
             Clear search
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
-      <div className="browse-toolbar reveal">
-        <div className="filter-group sort-group" role="group" aria-label="Video sort options">
+      <div className="browse-toolbar">
+        <div className="filter-group" role="group" aria-label="Sort videos">
           <SortChips value={sort} onChange={onSort} />
         </div>
 
-        <div className="filter-group year-group" role="group" aria-label="Filter by year">
+        <div className="filter-group year-group">
           <div className="year-dropdown">
             <button
               type="button"
-              className={`filter-chip year-dropdown-toggle ${year === 'all' ? 'active' : ''} ${yearMenuOpen ? 'open' : ''}`}
+              className={`filter-chip year-dropdown-toggle ${year === 'all' ? 'active' : ''}`}
               onClick={() => setYearMenuOpen((open) => !open)}
               aria-haspopup="listbox"
               aria-expanded={yearMenuOpen}
@@ -117,17 +110,17 @@ export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort,
           </div>
         </div>
 
-        {sort !== 'newest' || year !== 'all' ? (
-          <button className="nav-chip browse-clear" type="button" onClick={onReset}>
-            Reset filters
+        {hasFilters ? (
+          <button className="text-link browse-clear" type="button" onClick={onReset}>
+            Reset
           </button>
         ) : null}
       </div>
 
       <div className="browse-grid">
         {visibleVideos.length > 0 ? (
-          visibleVideos.map((video, index) => (
-            <VideoCard video={video} index={index} variant="browse" key={video.id} />
+          visibleVideos.map((video) => (
+            <VideoCard video={video} key={video.id} />
           ))
         ) : (
           <StatusMessage message="No videos match these filters." />
@@ -137,7 +130,7 @@ export function BrowseView({ videos, years, query, sort, year, onBrowse, onSort,
       {visibleCount < list.length ? (
         <div className="browse-more-wrap">
           <button
-            className="primary-btn browse-more"
+            className="secondary-btn"
             type="button"
             onClick={() => setVisibleCount((count) => count + BROWSE_PAGE_SIZE)}
           >
