@@ -52,7 +52,8 @@ try {
   // Home
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForSelector('.video-card', { timeout: 20000 });
-  check('home shows video cards', (await page.locator('.video-card').count()) === 12);
+  check('home shows video cards', (await page.locator('.video-card').count()) > 0);
+  check('home shows the shelves', (await page.locator('.shelf').count()) === 3);
   check('home shows the featured banner', (await page.locator('.hero-banner').count()) === 1);
   check('no page errors', pageErrors.length === 0, pageErrors.join('; '));
 
@@ -95,7 +96,7 @@ try {
   await offline.unroute('**/videos.json');
   await offline.click('.empty-state button');
   await offline.waitForSelector('.video-card', { timeout: 20000 });
-  check('Try again recovers', (await offline.locator('.video-card').count()) === 12);
+  check('Try again recovers', (await offline.locator('.video-card').count()) > 0);
 
   await browser.close();
 } finally {

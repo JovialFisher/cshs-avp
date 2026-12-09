@@ -1,42 +1,65 @@
 import { HeroBanner } from './HeroBanner.jsx';
+import { Shelf } from './Shelf.jsx';
 import { StatusMessage } from './StatusMessage.jsx';
-import { VideoCard } from './VideoCard.jsx';
+import { sortVideos } from '../lib/videos.js';
 
-const HOME_VIDEO_COUNT = 12;
+const SHELF_SIZE = 14;
 
 export function HomeView({ videos, channel, error, onRetry, onBrowse }) {
   const featured = videos[0];
-  const recent = videos.slice(0, HOME_VIDEO_COUNT);
+  const recent = videos.slice(0, SHELF_SIZE);
+  const mostViewed = sortVideos(videos, 'popular').slice(0, SHELF_SIZE);
+
+  const latestYear = videos.reduce((newest, video) => {
+    const year = new Date(video.publishedAt || 0).getFullYear();
+    return Number.isFinite(year) && year > newest ? year : newest;
+  }, 0);
+  const fromLatestYear = latestYear
+    ? videos
+        .filter((video) => new Date(video.publishedAt || 0).getFullYear() === latestYear)
+        .slice(0, SHELF_SIZE)
+    : [];
 
   return (
     <>
       {featured ? <HeroBanner video={featured} channelTitle={channel?.title || 'CSHS AVP'} onBrowse={onBrowse} /> : null}
 
-      <section className="videos-section" id="videos">
-        <div className="section-heading reveal">
-          <div>
-            <p className="section-label">Latest uploads</p>
-            <h3>Recent work from the channel</h3>
-          </div>
-          {error && videos.length > 0 ? (
-            <span className="status-badge warning">Showing saved videos. Live update is unavailable.</span>
-          ) : null}
-        </div>
+      <div id="videos">
+        {error && videos.length > 0 ? (
+          <p className="status-badge warning">Showing saved videos. Live update is unavailable.</p>
+        ) : null}
 
-        <div className="video-grid">
-          {recent.length > 0 ? (
-            recent.map((video, index) => <VideoCard video={video} index={index} key={video.id} />)
-          ) : error ? (
+        {videos.length === 0 ? (
+          error ? (
             <StatusMessage message="We could not load the videos right now." actionLabel="Try again" onAction={onRetry} />
           ) : (
             <StatusMessage message="No videos to show yet." />
-          )}
-        </div>
-      </section>
+          )
+        ) : (
+          <>
+            <Shelf
+              title="Recently added"
+              videos={recent}
+              onBrowse={() => onBrowse('', { sort: 'newest' })}
+            />
+            <Shelf
+              title="Most viewed"
+              videos={mostViewed}
+              onBrowse={() => onBrowse('', { sort: 'popular' })}
+            />
+            <Shelf
+              title={`From ${latestYear}`}
+              videos={fromLatestYear}
+              onBrowse={() => onBrowse('', { year: String(latestYear) })}
+            />
+          </>
+        )}
+      </div>
 
       <section className="home-strip reveal">
         <div className="home-strip-copy">
-          <p className="section-label">About The Course</p>
+          <p className="section-label">About the course</p>
+          <h3>Student television, made at College Station High School</h3>
           <p className="home-strip-text">
             Lights, camera, action! Audio/Video Production focuses on the world of media, television, and video
             production. Students will produce an entire series of news casts featuring videos, TV anchors, and news
@@ -46,10 +69,10 @@ export function HomeView({ videos, channel, error, onRetry, onBrowse }) {
           </p>
         </div>
         <div className="home-strip-actions">
-          <button className="primary-btn" type="button" onClick={() => onBrowse()}>
+          <button className="primary-btn" type="button" onClick={() => onBrowse('')}>
             Browse all videos
           </button>
-          <a className="nav-chip home-strip-youtube" href="https://www.youtube.com/cshsavp" target="_blank" rel="noreferrer">
+          <a className="secondary-btn home-strip-youtube" href="https://www.youtube.com/cshsavp" target="_blank" rel="noreferrer">
             Watch on YouTube
           </a>
         </div>

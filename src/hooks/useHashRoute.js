@@ -30,12 +30,12 @@ export function useHashRoute(onNavigate) {
     }
   }, [route]);
 
-  const goBrowse = useCallback((query = '') => {
+  const goBrowse = useCallback((query = '', filters = {}) => {
     const next = {
       view: 'browse',
       query: typeof query === 'string' ? query : '',
-      sort: DEFAULT_SORT,
-      year: DEFAULT_YEAR
+      sort: filters.sort || DEFAULT_SORT,
+      year: filters.year || DEFAULT_YEAR
     };
     const nextHash = buildBrowseHash(next);
     if (window.location.hash !== nextHash) {

@@ -6,7 +6,7 @@ import { BROWSE_PAGE_SIZE } from '../lib/videos.js';
 // flat variant. Same markup, different class names.
 export function VideoCard({ video, index, variant = 'card' }) {
   const isBrowse = variant === 'browse';
-  const delay = isBrowse ? (index % BROWSE_PAGE_SIZE) * 30 : index * 90;
+  const delay = isBrowse ? (index % BROWSE_PAGE_SIZE) * 25 : index * 45;
 
   return (
     <a
