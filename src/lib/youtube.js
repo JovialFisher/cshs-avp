@@ -4,15 +4,6 @@
 const DATA_URL = `${import.meta.env.BASE_URL}videos.json`;
 const CACHE_KEY = 'cshsavp:channel-cache:v1';
 
-export function formatDate(value) {
-  if (!value) return 'Recently';
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  }).format(new Date(value));
-}
-
 export function readCachedChannelVideos() {
   try {
     const raw = window.localStorage.getItem(CACHE_KEY);

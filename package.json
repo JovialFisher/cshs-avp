@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "sync:videos": "node scripts/sync-youtube.mjs"
+    "sync:videos": "node scripts/sync-youtube.mjs",
+    "test:smoke": "vite build && node tests/smoke.mjs"
   },
   "dependencies": {
     "lenis": "^1.3.26",

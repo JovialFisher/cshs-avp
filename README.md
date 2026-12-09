@@ -16,6 +16,7 @@ The browser never calls the YouTube API. A scheduled job fetches the channel and
 
 - The job runs every 6 hours from `.github/workflows/sync-videos.yml`. Add the key as a repository secret named `YOUTUBE_API_KEY`.
 - To refresh the file by hand, run `npm run sync:videos`. The script reads `YOUTUBE_API_KEY` (or `VITE_YOUTUBE_API_KEY`) from the environment or from `.env`.
+- To check the built site in a headless browser, run `npm run test:smoke`. It builds, serves `dist/`, and tests the home page, search, browse links and the retry button.
 
 ### Follow CSHS AVP
 
