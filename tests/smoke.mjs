@@ -88,6 +88,61 @@ try {
   const copiedLink = await page.evaluate(() => navigator.clipboard.readText());
   check('the copy button copies the video link', copiedLink.includes('#watch/'), copiedLink);
 
+  // Theater widens the player. Lights off dims the page around it.
+  await page.click('.watch-tools .filter-chip:has-text("Theater")');
+  await page.waitForTimeout(400);
+  const theaterWidth = await page.evaluate(() =>
+    Math.round(document.querySelector('.watch-player').getBoundingClientRect().width)
+  );
+  check('theater mode widens the player', (await page.evaluate(() => document.documentElement.classList.contains('theater'))) && theaterWidth > 1200, `${theaterWidth}px`);
+  check(
+    'theater mode does not add a sideways scroll',
+    (await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0
+  );
+
+  await page.click('.watch-tools .filter-chip:has-text("Lights off")');
+  await page.waitForTimeout(300);
+  check(
+    'lights off dims the page',
+    (await page.evaluate(() => document.documentElement.classList.contains('lights-off'))) &&
+      (await page.evaluate(() => getComputedStyle(document.body, '::before').content)) !== 'none'
+  );
+
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  check(
+    'Escape leaves both modes',
+    await page.evaluate(() => !document.documentElement.classList.contains('theater') && !document.documentElement.classList.contains('lights-off'))
+  );
+
+  // T and L work like YouTube, but not while typing in the search field.
+  await page.keyboard.press('t');
+  await page.waitForTimeout(300);
+  check(
+    'T turns theater on',
+    await page.evaluate(() => document.documentElement.classList.contains('theater'))
+  );
+  await page.keyboard.press('l');
+  await page.waitForTimeout(300);
+  check(
+    'L turns the lights off',
+    await page.evaluate(() => document.documentElement.classList.contains('lights-off'))
+  );
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+
+  await page.click('#site-search');
+  await page.keyboard.type('t');
+  await page.waitForTimeout(300);
+  check(
+    'T does not fire in the search field',
+    (await page.inputValue('#site-search')) === 't' &&
+      (await page.evaluate(() => !document.documentElement.classList.contains('theater')))
+  );
+  await page.fill('#site-search', '');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+
   // A browser add-on can block the player script. The plain frame must take over.
   const noScript = await context.newPage();
   await noScript.route('**/iframe_api', (route) => route.abort());

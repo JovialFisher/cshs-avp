@@ -1,5 +1,6 @@
 import { CopyLinkButton } from './CopyLinkButton.jsx';
 import { Shelf } from './Shelf.jsx';
+import { usePlayerModes } from '../hooks/usePlayerModes.js';
 import { useYouTubePlayer } from '../hooks/useYouTubePlayer.js';
 import { formatDate, formatDuration } from '../lib/format.js';
 import { youtubeWatchUrl } from '../lib/youtube.js';
@@ -10,6 +11,7 @@ const MORE_COUNT = 12;
 
 export function WatchView({ video, videos, channelTitle, onBack, onBrowse }) {
   const { wrapperRef, state } = useYouTubePlayer(video?.id);
+  const { theater, lightsOff, setTheater, setLightsOff } = usePlayerModes();
 
   if (!video) {
     return (
@@ -37,7 +39,7 @@ export function WatchView({ video, videos, channelTitle, onBack, onBrowse }) {
   const next = index >= 0 && index < videos.length - 1 ? videos[index + 1] : null;
 
   return (
-    <section className="watch-page" id="videos">
+    <section className={`watch-page ${theater ? 'theater' : ''}`} id="videos">
       <div className="watch-top">
         <button className="text-link watch-back" type="button" onClick={onBack}>
           Back
@@ -104,6 +106,29 @@ export function WatchView({ video, videos, channelTitle, onBack, onBrowse }) {
             {video.views} views · {formatDate(video.publishedAt)}
             {duration ? ` · ${duration}` : ''} · {channelTitle}
           </p>
+          <div className="watch-tools">
+            <button
+              className={`filter-chip ${theater ? 'active' : ''}`}
+              type="button"
+              aria-pressed={theater}
+              aria-keyshortcuts="T"
+              title="Theater mode (T)"
+              onClick={() => setTheater((value) => !value)}
+            >
+              Theater
+            </button>
+            <button
+              className={`filter-chip ${lightsOff ? 'active' : ''}`}
+              type="button"
+              aria-pressed={lightsOff}
+              aria-keyshortcuts="L"
+              title="Lights off (L)"
+              onClick={() => setLightsOff((value) => !value)}
+            >
+              Lights off
+            </button>
+          </div>
+
           <div className="watch-actions">
             <a className="primary-btn" href={youtubeUrl} target="_blank" rel="noreferrer">
               Watch on YouTube
