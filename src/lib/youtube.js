@@ -2,6 +2,10 @@
 // (scripts/sync-youtube.mjs). No API key and no YouTube API calls in the browser.
 
 const DATA_URL = `${import.meta.env.BASE_URL}videos.json`;
+
+export function youtubeWatchUrl(videoId) {
+  return `https://www.youtube.com/watch?v=${videoId}`;
+}
 const CACHE_KEY = 'cshsavp:channel-cache:v1';
 
 export function readCachedChannelVideos() {

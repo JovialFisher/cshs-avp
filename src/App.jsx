@@ -3,10 +3,14 @@ import { BrowseView } from './components/BrowseView.jsx';
 import { Header } from './components/Header.jsx';
 import { HomeView } from './components/HomeView.jsx';
 import { SiteFooter } from './components/SiteFooter.jsx';
+import { WatchView } from './components/WatchView.jsx';
 import { useChannelVideos } from './hooks/useChannelVideos.js';
 import { useHashRoute } from './hooks/useHashRoute.js';
+import { usePageTitle } from './hooks/usePageTitle.js';
 import { useScrollTop } from './hooks/useScrollTop.js';
-import { buildSearchIndex, schoolYearOptions } from './lib/videos.js';
+import { buildSearchIndex, DEFAULT_YEAR, schoolYearLabel, schoolYearOptions } from './lib/videos.js';
+
+const SITE_TITLE = 'CSHS AVP — College Station High School Audio Video Production';
 
 export function App() {
   const { loading, error, channel, videos, generatedAt, retry } = useChannelVideos();
@@ -19,6 +23,23 @@ export function App() {
   // While the first (uncached) load streams in, the page shows nothing but the
   // loader, so the header and footer are held back until content is ready.
   const isBootLoading = loading && searchIndex.length === 0;
+  const openVideo = route.view === 'watch' ? videos.find((video) => video.id === route.videoId) : null;
+  const channelTitle = channel?.title || 'CSHS AVP';
+
+  const pageTitle = useMemo(() => {
+    if (route.view === 'watch') {
+      return openVideo ? `${openVideo.title} · CSHS AVP` : 'Video not found · CSHS AVP';
+    }
+    if (route.view === 'browse') {
+      const parts = [];
+      if (route.query) parts.push(`Search “${route.query}”`);
+      if (route.year && route.year !== DEFAULT_YEAR) parts.push(schoolYearLabel(Number(route.year)));
+      return parts.length > 0 ? `${parts.join(' in ')} · CSHS AVP` : 'All videos · CSHS AVP';
+    }
+    return SITE_TITLE;
+  }, [route.view, route.query, route.year, openVideo]);
+
+  usePageTitle(pageTitle);
 
   return (
     <main className={`page-shell ${isBootLoading ? 'booting' : ''}`}>
@@ -43,6 +64,14 @@ export function App() {
         </div>
       ) : route.view === 'home' ? (
         <HomeView videos={videos} channel={channel} error={error} onRetry={retry} onBrowse={route.goBrowse} />
+      ) : route.view === 'watch' ? (
+        <WatchView
+          video={openVideo}
+          videos={videos}
+          channelTitle={channelTitle}
+          onBack={route.goBack}
+          onBrowse={route.goBrowse}
+        />
       ) : (
         <BrowseView
           videos={searchIndex}

@@ -45,6 +45,7 @@ try {
 
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -56,6 +57,36 @@ try {
   check('home shows the shelves', (await page.locator('.shelf').count()) >= 3);
   check('home shows the latest upload', (await page.locator('.latest').count()) === 1);
   check('no page errors', pageErrors.length === 0, pageErrors.join('; '));
+  check('the tab title names the site', (await page.title()).includes('CSHS AVP'), await page.title());
+
+  // A card opens the in-page player, and the player links out to YouTube.
+  await page.locator('.shelf .video-card').first().click();
+  await page.waitForSelector('.watch-player iframe, .watch-blocked', { timeout: 20000 });
+  check('a card opens the watch page', (await page.evaluate(() => location.hash)).startsWith('#watch/'));
+  const playerFrames = await page.locator('.watch-player iframe').count();
+  const blockedPanels = await page.locator('.watch-blocked').count();
+  check('the watch page shows a player or a reason', playerFrames === 1 || blockedPanels === 1);
+  check(
+    'the watch page links to YouTube',
+    (await page.locator('.watch-actions a').first().getAttribute('href')).startsWith(
+      'https://www.youtube.com/watch?v='
+    )
+  );
+  const pagerHref = await page.locator('.watch-pager a').first().getAttribute('href');
+  check('the watch page has a previous or next link', pagerHref.startsWith('#watch/'), pagerHref);
+
+  const videoTitle = await page.locator('.watch-side h2').innerText();
+  check('the tab title names the video', (await page.title()).includes(videoTitle), await page.title());
+
+  await page.click('.copy-link');
+  await page.waitForTimeout(300);
+  check('the copy button confirms', (await page.locator('.copy-link').innerText()) === 'Copied');
+  const copiedLink = await page.evaluate(() => navigator.clipboard.readText());
+  check('the copy button copies the video link', copiedLink.includes('#watch/'), copiedLink);
+
+  await page.click('.watch-back');
+  await page.waitForTimeout(500);
+  check('Back returns to the videos', (await page.locator('.video-card').count()) > 0);
 
   // Search panel
   await page.fill('#site-search', 'college');

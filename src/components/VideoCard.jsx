@@ -1,4 +1,5 @@
 import { formatDate, formatDuration } from '../lib/format.js';
+import { watchHash } from '../lib/route.js';
 
 // One card everywhere. `rank` numbers a chart row. `layout="list"` is the
 // wide row used by the list view in Browse.
@@ -9,9 +10,7 @@ export function VideoCard({ video, rank, layout = 'grid' }) {
   return (
     <a
       className={`video-card${isList ? ' video-card--row' : ''}`}
-      href={`https://www.youtube.com/watch?v=${video.id}`}
-      target="_blank"
-      rel="noreferrer"
+      href={watchHash(video.id)}
       aria-label={video.title}
     >
       <div className="thumb-wrap">

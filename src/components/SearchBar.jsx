@@ -9,6 +9,7 @@ import {
   schoolYearLabel,
   sortVideos
 } from '../lib/videos.js';
+import { watchHash } from '../lib/route.js';
 import { useFilters } from '../hooks/useFilters.js';
 import { usePopover } from '../hooks/usePopover.js';
 import { useSearchRoar } from '../hooks/useSearchRoar.js';
@@ -188,9 +189,7 @@ export function SearchBar({ videos, years, onBrowse }) {
               <a
                 key={video.id}
                 className="search-result"
-                href={`https://www.youtube.com/watch?v=${video.id}`}
-                target="_blank"
-                rel="noreferrer"
+                href={watchHash(video.id)}
                 onKeyDown={onResultKeyDown}
                 onClick={() => setDropdownOpen(false)}
               >
