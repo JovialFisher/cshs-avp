@@ -2,7 +2,7 @@ import { formatDate, formatDuration, formatStamp } from '../lib/format.js';
 import { watchHash } from '../lib/route.js';
 import { youtubeWatchUrl } from '../lib/youtube.js';
 
-export function LatestVideo({ video, channelTitle, onBrowse }) {
+export function LatestVideo({ video, channelTitle }) {
   const duration = formatDuration(video.duration);
 
   return (
@@ -34,9 +34,6 @@ export function LatestVideo({ video, channelTitle, onBrowse }) {
             Watch on YouTube
           </a>
         </div>
-        <button className="text-link" type="button" onClick={() => onBrowse()}>
-          All videos
-        </button>
       </div>
     </section>
   );

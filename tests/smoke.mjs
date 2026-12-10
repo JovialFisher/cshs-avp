@@ -77,12 +77,24 @@ try {
 
   const videoTitle = await page.locator('.watch-side h2').innerText();
   check('the tab title names the video', (await page.title()).includes(videoTitle), await page.title());
+  check(
+    'the description says "This website"',
+    (await page.locator('.watch-desc').innerText()).includes('This website does not own the rights')
+  );
 
   await page.click('.copy-link');
   await page.waitForTimeout(300);
   check('the copy button confirms', (await page.locator('.copy-link').innerText()) === 'Copied');
   const copiedLink = await page.evaluate(() => navigator.clipboard.readText());
   check('the copy button copies the video link', copiedLink.includes('#watch/'), copiedLink);
+
+  // A browser add-on can block the player script. The plain frame must take over.
+  const noScript = await context.newPage();
+  await noScript.route('**/iframe_api', (route) => route.abort());
+  await noScript.goto(`${BASE}#watch/_yHh_Y8_nDY`, { waitUntil: 'domcontentloaded' });
+  await noScript.waitForSelector('.watch-plain-frame', { timeout: 20000 });
+  check('a blocked player script still shows the video', (await noScript.locator('.watch-plain-frame').count()) === 1);
+  await noScript.close();
 
   await page.click('.watch-back');
   await page.waitForTimeout(500);

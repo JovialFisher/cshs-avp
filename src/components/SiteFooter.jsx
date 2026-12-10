@@ -25,7 +25,8 @@ export function SiteFooter({ onHome, onBrowse, onScrollTop, videoCount, updatedA
           <p className="footer-copy">College Station High School Audio Video Production</p>
           <p className="colophon">
             {videoCount} {videoCount === 1 ? 'video' : 'videos'}
-            {updated ? ` · updated ${updated}` : ''} · press / to search
+            {updated ? ` · updated ${updated}` : ''}
+            <span className="key-hint"> · press / to search</span>
           </p>
         </div>
       </div>

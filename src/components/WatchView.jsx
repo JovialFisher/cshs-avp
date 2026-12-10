@@ -68,15 +68,31 @@ export function WatchView({ video, videos, channelTitle, onBack, onBrowse }) {
 
       <div className="watch">
         <div className="watch-player">
-          <div className="watch-frame" ref={wrapperRef} />
+          {state === 'failed' ? (
+            // The player script did not load, so use a plain embedded frame.
+            <iframe
+              className="watch-plain-frame"
+              src={`https://www.youtube-nocookie.com/embed/${video.id}?rel=0`}
+              title={video.title}
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          ) : (
+            <div className="watch-frame" ref={wrapperRef} />
+          )}
           {state === 'blocked' ? (
             <div className="watch-blocked">
               <img src={video.thumbnail} alt="" />
               <div className="watch-blocked-note">
                 <p>This video will not play here.</p>
-                <a className="primary-btn" href={youtubeUrl} target="_blank" rel="noreferrer">
-                  Watch on YouTube
-                </a>
+                <div className="watch-blocked-actions">
+                  <button className="primary-btn" type="button" onClick={() => onBrowse('')}>
+                    All videos
+                  </button>
+                  <a className="secondary-btn" href={youtubeUrl} target="_blank" rel="noreferrer">
+                    Watch on YouTube
+                  </a>
+                </div>
               </div>
             </div>
           ) : null}

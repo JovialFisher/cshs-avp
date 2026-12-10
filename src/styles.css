@@ -497,6 +497,10 @@ p {
   color: #111;
 }
 
+body {
+  -webkit-tap-highlight-color: rgba(180, 131, 232, 0.16);
+}
+
 .text-link {
   align-self: flex-start;
   padding: 0;
@@ -992,7 +996,8 @@ p {
   inset: 0;
 }
 
-.watch-frame iframe {
+.watch-frame iframe,
+.watch-plain-frame {
   display: block;
   width: 100%;
   height: 100%;
@@ -1033,6 +1038,13 @@ p {
 
 .watch-blocked-note p {
   font-size: 0.86rem;
+}
+
+.watch-blocked-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
 .watch-side h2 {
@@ -1322,7 +1334,8 @@ p {
     gap: 10px;
   }
 
-  .browse-grid {
+  /* Grid view shows two cards a row. List view keeps its single column. */
+  .browse-grid:not(.browse-grid--list) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px 10px;
   }
@@ -1356,14 +1369,140 @@ p {
     grid-template-columns: 130px minmax(0, 1fr);
   }
 
+  .page-title {
+    font-size: 1.25rem;
+  }
+
+  /* --- Mobile ergonomics -------------------------------------------
+     Small text links are hard to hit with a thumb, so every control in
+     this block gets a 40px tall tap area. */
+
+  .topbar {
+    margin-bottom: 20px;
+  }
+
+  .nav-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 0.86rem;
+  }
+
+  .top-nav {
+    gap: 18px;
+  }
+
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 0.84rem;
+  }
+
+  .shelf {
+    margin-bottom: 28px;
+  }
+
+  .shelf-nav {
+    gap: 4px;
+  }
+
+  .shelf-arrow {
+    width: 34px;
+    height: 34px;
+  }
+
+  .shelf-arrow svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .year-dropdown-toggle {
+    min-height: 36px;
+    padding: 0 2px;
+  }
+
+  .layout-toggle button {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 0.8rem;
+  }
+
+  .shelf-action {
+    min-height: 40px;
+    margin-left: 0;
+    padding: 0 4px 0 10px;
+    font-size: 0.84rem;
+  }
+
+  .filter-chip {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 0.82rem;
+  }
+
+  /* Two matching buttons are easier to read and to tap than two sizes. */
+  .latest-actions,
+  .watch-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .latest-actions > a,
+  .latest-actions > button,
+  .watch-actions > a,
+  .watch-actions > button {
+    width: 100%;
+    height: 42px;
+  }
+
+  .browse-grid {
+    gap: 20px 10px;
+  }
+
   .site-footer {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 14px;
+    margin-top: 36px;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .page-title {
-    font-size: 1.25rem;
+  .footer-brand {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .footer-copy {
+    font-size: 0.8rem;
+  }
+
+  .colophon {
+    font-size: 0.68rem;
+    line-height: 1.5;
+  }
+
+  /* The / shortcut needs a keyboard, so phones do not need the hint. */
+  .key-hint {
+    display: none;
+  }
+
+  .footer-nav {
+    width: 100%;
+    gap: 18px;
+  }
+
+  .footer-nav .nav-chip {
+    min-height: 40px;
+  }
+
+  .social-links {
+    gap: 4px;
+  }
+
+  .social-link {
+    padding: 8px;
   }
 }
 

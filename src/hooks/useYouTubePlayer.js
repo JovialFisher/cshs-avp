@@ -69,7 +69,9 @@ export function useYouTubePlayer(videoId) {
         });
       })
       .catch(() => {
-        if (!cancelled) setState('blocked');
+        // The script may be blocked by a browser add-on. The page then falls
+        // back to a plain embedded frame, so the visitor can still watch here.
+        if (!cancelled) setState('failed');
       });
 
     return () => {

@@ -24,7 +24,7 @@ export function HomeView({ videos, channel, error, onRetry, onBrowse }) {
   return (
     <>
       {latest ? (
-        <LatestVideo video={latest} channelTitle={channel?.title || 'CSHS AVP'} onBrowse={onBrowse} />
+        <LatestVideo video={latest} channelTitle={channel?.title || 'CSHS AVP'} />
       ) : null}
 
       <div id="videos">

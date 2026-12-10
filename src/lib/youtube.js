@@ -8,13 +8,22 @@ export function youtubeWatchUrl(videoId) {
 }
 const CACHE_KEY = 'cshsavp:channel-cache:v1';
 
+// The channel description says "CSHS AVP does not own the rights…". On this
+// site the words "This website" fit better, so swap them on the way in.
+const OWNER_NOTE = /CSHS AVP does not own the rights/gi;
+
+function withSiteCopy(video) {
+  if (!video || !video.description) return video;
+  return { ...video, description: video.description.replace(OWNER_NOTE, 'This website does not own the rights') };
+}
+
 export function readCachedChannelVideos() {
   try {
     const raw = window.localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.videos)) return null;
-    return parsed;
+    return { ...parsed, videos: parsed.videos.map(withSiteCopy) };
   } catch {
     return null;
   }
@@ -51,7 +60,7 @@ export async function loadChannelVideos() {
 
     const result = {
       channel: data.channel || null,
-      videos: data.videos,
+      videos: data.videos.map(withSiteCopy),
       generatedAt: data.generatedAt || '',
       error: ''
     };
