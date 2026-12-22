@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import { BrowseView } from './components/BrowseView.jsx';
+import { CatSlideshow } from './components/CatSlideshow.jsx';
 import { Header } from './components/Header.jsx';
 import { HomeView } from './components/HomeView.jsx';
 import { SiteFooter } from './components/SiteFooter.jsx';
 import { WatchView } from './components/WatchView.jsx';
 import { useChannelVideos } from './hooks/useChannelVideos.js';
 import { useHashRoute } from './hooks/useHashRoute.js';
+import { useIdleCats } from './hooks/useIdleCats.js';
 import { usePageTitle } from './hooks/usePageTitle.js';
 import { useScrollTop } from './hooks/useScrollTop.js';
 import { buildSearchIndex, DEFAULT_YEAR, schoolYearLabel, schoolYearOptions } from './lib/videos.js';
@@ -16,6 +18,7 @@ export function App() {
   const { loading, error, channel, videos, generatedAt, retry } = useChannelVideos();
   const scrollTop = useScrollTop();
   const route = useHashRoute(scrollTop);
+  const idle = useIdleCats();
 
   const searchIndex = useMemo(() => buildSearchIndex(videos), [videos]);
   const years = useMemo(() => schoolYearOptions(searchIndex), [searchIndex]);
@@ -95,6 +98,8 @@ export function App() {
           updatedAt={generatedAt}
         />
       )}
+
+      <CatSlideshow active={idle} />
     </main>
   );
 }

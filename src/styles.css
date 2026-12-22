@@ -1571,3 +1571,117 @@ html.lights-off .watch-tools {
     animation-duration: 2.4s;
   }
 }
+
+/* ==========================================================================
+   Idle easter egg: cat slideshow
+   ========================================================================== */
+
+.cat-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+
+.cat-overlay.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cat-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform, opacity;
+  animation: cat-fade-in 500ms ease both, cat-drift 6400ms ease-in-out both;
+}
+
+.cat-photo.drift-a {
+  --drift-from-x: -2.5%;
+  --drift-from-y: -1.5%;
+  --drift-to-x: 2.5%;
+  --drift-to-y: 1.5%;
+}
+
+.cat-photo.drift-b {
+  --drift-from-x: 2.5%;
+  --drift-from-y: 1.5%;
+  --drift-to-x: -2.5%;
+  --drift-to-y: -1.5%;
+}
+
+.cat-photo.drift-c {
+  --drift-from-x: -2%;
+  --drift-from-y: 2%;
+  --drift-to-x: 2%;
+  --drift-to-y: -2%;
+}
+
+.cat-photo.drift-d {
+  --drift-from-x: 2%;
+  --drift-from-y: -2%;
+  --drift-to-x: -2%;
+  --drift-to-y: 2%;
+}
+
+@keyframes cat-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cat-drift {
+  from {
+    transform: translate3d(var(--drift-from-x), var(--drift-from-y), 0) scale(1.08);
+  }
+  to {
+    transform: translate3d(var(--drift-to-x), var(--drift-to-y), 0) scale(1.18);
+  }
+}
+
+.cat-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 0 24px;
+}
+
+.cat-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.75);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-photo {
+    animation: cat-fade-in 500ms ease both;
+  }
+}
